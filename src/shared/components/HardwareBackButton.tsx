@@ -19,7 +19,7 @@ export function HardwareBackButton() {
       }
 
       // Rutas donde presionando atrás debería pedir confirmación antes de cerrar la app
-      if (location.pathname === "/app" || location.pathname === "/login" || !canGoBack) {
+      if (location.pathname === "/app" || location.pathname === "/login" || location.pathname === "/app/vender" || location.pathname === "/app/inicio" || location.pathname === "/app/corte" || !canGoBack) {
         setShowExitConfirm(true);
       } else if (canGoBack) {
         // En cualquier otra ruta, navegamos hacia atrás

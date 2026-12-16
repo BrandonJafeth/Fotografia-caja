@@ -1,0 +1,43 @@
+import { useState } from "react"
+import { ReceiptText } from "lucide-react"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { EstadoSync } from "@/shared/components/EstadoSync"
+import { Dato, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
+import { panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { fmtCRC, inicioDelDia } from "@/shared/lib/formato"
+import { cn } from "@/shared/utils"
+import { useMisVentas } from "../hooks/useVentas"
+import { VentaFila } from "../components/VentaFila"
+
+export default function MisVentasPage() {
+  const perfilId = useSesionStore((s) => s.perfil?.id ?? null)
+  const [desde] = useState(() => inicioDelDia().toISOString())
+  const { ventas, totales, isLoading } = useMisVentas(perfilId, desde)
+
+  return (
+    <Pagina>
+      <PageHeader titulo="Mis ventas" subtitulo="Ventas de hoy" />
+      <div className="grid grid-cols-3 gap-2.5">
+        <Dato titulo="Ventas" valor={totales.ventas} />
+        <Dato titulo="Fotos" valor={totales.fotos} />
+        <Dato titulo="Total" valor={fmtCRC(totales.total)} color={textoVerde} pequeño />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <Dato titulo="Efectivo" valor={fmtCRC(totales.efectivo)} pequeño />
+        <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
+      </div>
+      <EstadoSync />
+      {isLoading && ventas.length === 0 ? (
+        <div className={cn(panelClass, "h-40 animate-pulse")} />
+      ) : ventas.length === 0 ? (
+        <Vacio icono={<ReceiptText className="size-6" />} titulo="Todavía no hay ventas hoy" />
+      ) : (
+        <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+          {ventas.map((v) => (
+            <VentaFila key={v.id} venta={v} />
+          ))}
+        </ul>
+      )}
+    </Pagina>
+  )
+}

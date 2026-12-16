@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest"
+import type { Rol } from "@/shared/types/database.types"
+import {
+  MENSAJE_VENCIDO,
+  ORDEN_MENU,
+  puedeEntrar,
+  resolverAcceso,
+  rutaInicial,
+  SECCIONES,
+  seccionesDe,
+  type Seccion,
+} from "./permisos"
+
+const esperado: Record<Rol, Seccion[]> = {
+  cajero: ["vender", "mis-ventas"],
+  impresor: ["corte"],
+  encargado: ["inicio", "vender", "corte", "ventas", "eventos", "gastos", "reportes", "accesos"],
+  super_admin: ["inicio", "vender", "corte", "ventas", "eventos", "gastos", "reportes", "accesos", "lugares"],
+}
+
+const perfil = (rol: Rol, extra: { activo?: boolean; expira_en?: string | null } = {}) => ({
+  rol,
+  activo: extra.activo ?? true,
+  expira_en: extra.expira_en ?? null,
+})
+
+describe("guard de rutas por rol", () => {
+  for (const rol of Object.keys(esperado) as Rol[]) {
+    it(`${rol} solo entra a lo suyo`, () => {
+      expect(seccionesDe(rol)).toEqual(esperado[rol])
+      for (const s of ORDEN_MENU) {
+        const debe = esperado[rol].includes(s)
+        expect(puedeEntrar(rol, s)).toBe(debe)
+        const acceso = resolverAcceso(perfil(rol), s)
+        expect(acceso.tipo).toBe(debe ? "ok" : "redirigir")
+        if (acceso.tipo === "redirigir") {
+          expect(acceso.a).toBe(rutaInicial(rol))
+          // la ruta a la que lo manda sí le corresponde
+          const destino = ORDEN_MENU.find((x) => SECCIONES[x].path === acceso.a)!
+          expect(puedeEntrar(rol, destino)).toBe(true)
+        }
+      }
+    })
+  }
+
+  it("cada rol abre en su pantalla principal", () => {
+    expect(rutaInicial("cajero")).toBe("/app/vender")
+    expect(rutaInicial("impresor")).toBe("/app/corte")
+    expect(rutaInicial("encargado")).toBe("/app/inicio")
+    expect(rutaInicial("super_admin")).toBe("/app/inicio")
+  })
+
+  it("el cajero no ve reportes, gastos ni lugares", () => {
+    for (const s of ["reportes", "gastos", "lugares", "accesos", "corte"] as Seccion[]) {
+      expect(puedeEntrar("cajero", s)).toBe(false)
+    }
+  })
+
+  it("el impresor no puede vender", () => {
+    expect(puedeEntrar("impresor", "vender")).toBe(false)
+  })
+
+  it("sin perfil manda al login", () => {
+    expect(resolverAcceso(null, "vender")).toEqual({ tipo: "login" })
+    expect(puedeEntrar(null, "vender")).toBe(false)
+  })
+
+  it("acceso vencido o inactivo manda al login con mensaje", () => {
+    const ahora = new Date("2026-12-16T12:00:00Z")
+    expect(resolverAcceso(perfil("cajero", { expira_en: "2026-12-16T11:59:00Z" }), "vender", ahora)).toEqual({
+      tipo: "login",
+      mensaje: MENSAJE_VENCIDO,
+    })
+    expect(resolverAcceso(perfil("cajero", { activo: false }), "vender", ahora)).toEqual({
+      tipo: "login",
+      mensaje: MENSAJE_VENCIDO,
+    })
+    expect(resolverAcceso(perfil("cajero", { expira_en: "2026-12-16T13:00:00Z" }), "vender", ahora)).toEqual({
+      tipo: "ok",
+    })
+  })
+})

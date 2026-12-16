@@ -4,18 +4,22 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card"
 import { useTheme } from "@/shared/components/theme-provider"
-import type { FlowChartPoint } from "../types/reports.types"
+export interface FlowChartPoint {
+  label: string
+  income: number
+  expenses: number
+}
 
 interface SalesChartProps {
   data: FlowChartPoint[]
-  mode: "week" | "month"
+  titulo: string
   isLoading?: boolean
 }
 
 const fmt = (v: number) =>
   new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC", maximumFractionDigits: 0 }).format(v)
 
-export function SalesChart({ data, mode, isLoading }: SalesChartProps) {
+export function SalesChart({ data, titulo, isLoading }: SalesChartProps) {
   const { theme } = useTheme()
   const isDark = theme === "system"
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -46,16 +50,16 @@ export function SalesChart({ data, mode, isLoading }: SalesChartProps) {
     <Card className="rounded-2xl border border-border/50 bg-white/60 dark:bg-white/5 backdrop-blur-md overflow-hidden">
       <CardHeader className="px-4 py-3">
         <CardTitle className="text-sm font-semibold text-gray-900 dark:text-white">
-          {mode === "week" ? "Esta semana" : "Este mes"}
+          {titulo}
         </CardTitle>
         <div className="flex items-center gap-4 mt-1">
           <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-white/45">
             <span className="inline-block size-2.5 rounded-full" style={{ background: incomeColor }} />
-            Ingresos
+            Ventas
           </span>
           <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-white/45">
             <span className="inline-block size-2.5 rounded-full" style={{ background: expenseColor }} />
-            Egresos
+            Gastos y papel
           </span>
         </div>
       </CardHeader>
@@ -71,7 +75,7 @@ export function SalesChart({ data, mode, isLoading }: SalesChartProps) {
               <BarChart
                 data={data}
                 margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-                barCategoryGap={mode === "week" ? "30%" : "20%"}
+                barCategoryGap="25%"
                 barGap={2}
               >
                 <CartesianGrid strokeDasharray="4 6" vertical={false} stroke={gridColor} />
@@ -101,24 +105,21 @@ export function SalesChart({ data, mode, isLoading }: SalesChartProps) {
                   labelStyle={{ color: tickColor, fontWeight: 600, marginBottom: 4 }}
                   formatter={(value, name) => [
                     fmt(Number(value ?? 0)),
-                    name === "income" ? "Ingresos" : "Egresos",
+                    name === "income" ? "Ventas" : "Gastos y papel",
                   ]}
-                  labelFormatter={label =>
-                    mode === "month" ? label : label
-                  }
                   cursor={{ fill: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }}
                 />
                 <Bar
                   dataKey="income"
                   fill={incomeColor}
                   radius={[4, 4, 0, 0]}
-                  maxBarSize={mode === "week" ? 28 : 18}
+                  maxBarSize={28}
                 />
                 <Bar
                   dataKey="expenses"
                   fill={expenseColor}
                   radius={[4, 4, 0, 0]}
-                  maxBarSize={mode === "week" ? 28 : 18}
+                  maxBarSize={28}
                 />
               </BarChart>
             </ResponsiveContainer>

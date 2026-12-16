@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.artesaniasguapinol.app',
-  appName: 'Artesanias Guapinol',
+  appId: 'com.photographicchagui.caja',
+  appName: 'Fotografía Caja',
   webDir: 'dist'
 };
 

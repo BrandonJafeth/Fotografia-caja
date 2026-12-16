@@ -1,4 +1,4 @@
-import { LayoutDashboard, ReceiptText, Layers, TrendingUp, ShoppingCart, SlidersVertical, MoonStar, SunMedium, X, ClipboardList } from "lucide-react"
+import { MoonStar, SunMedium, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import {
   Sidebar,
@@ -12,38 +12,28 @@ import {
 } from "@/shared/components/ui/sidebar"
 import { useTheme } from "@/shared/components/theme-provider"
 import { Button } from "@/shared/components/ui/button"
-
-const navItems = [
-  { title: "Inicio",    url: "/app",          icon: LayoutDashboard, exact: true },
-  { title: "Ventas",    url: "/app/ventas",   icon: ReceiptText },
-  { title: "Catálogo",  url: "/app/catalogo", icon: Layers },
-  { title: "Reportes",  url: "/app/reportes", icon: TrendingUp },
-  { title: "Compras",   url: "/app/compras",  icon: ShoppingCart },
-  { title: "Pedidos",   url: "/app/pedidos",  icon: ClipboardList },
-]
+import { SECCIONES, seccionesDe } from "@/app/router/permisos"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { APP_NOMBRE } from "@/shared/constants/marca"
+import { ICONOS } from "./menu"
 
 export function AppSidebar() {
   const { theme, setTheme } = useTheme()
   const { setOpenMobile } = useSidebar()
   const { pathname } = useLocation()
-
-  const toggleTheme = () => {
-    const resolved =
-      theme === "system"
-        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-        : theme
-    setTheme(resolved === "dark" ? "light" : "dark")
-  }
+  const rol = useSesionStore((s) => s.perfil?.rol)
+  const secciones = seccionesDe(rol)
 
   const isDark =
-    theme === "system"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
-      : theme === "dark"
+    theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme === "dark"
 
   return (
     <Sidebar>
       <SidebarHeader className="border-b px-5 flex flex-row items-center justify-between min-h-[calc(3.5rem+var(--safe-area-inset-top))] pt-(--safe-area-inset-top) lg:min-h-[60px] lg:pt-0 py-3">
-        <h2 className="text-[15px] font-bold leading-snug">Artesanías Guapinol</h2>
+        <div className="flex items-center gap-2.5">
+          <img src="/logo.svg" alt="" className="size-8 rounded-lg" />
+          <h2 className="text-[15px] font-bold leading-snug">{APP_NOMBRE}</h2>
+        </div>
         <Button
           variant="ghost"
           size="icon"
@@ -57,27 +47,25 @@ export function AppSidebar() {
 
       <SidebarContent className="p-2">
         <SidebarMenu className="gap-1">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.url
-              : pathname === item.url || pathname.startsWith(item.url + "/")
-
+          {secciones.map((s) => {
+            const { path, titulo } = SECCIONES[s]
+            const Icono = ICONOS[s]
+            const active = pathname === path || pathname.startsWith(path + "/")
             return (
-              <SidebarMenuItem key={item.title}>
+              <SidebarMenuItem key={s}>
                 <SidebarMenuButton
                   asChild
-                  size="default"
                   isActive={active}
                   className={[
-                    "gap-3 text-[15px] transition-colors",
+                    "gap-3 text-[15px] transition-colors h-11",
                     active
                       ? "bg-[#708C3E]/15 text-[#708C3E] dark:bg-[#A7D878]/15 dark:text-[#A7D878] font-semibold"
                       : "text-gray-700 dark:text-white/70 hover:bg-white/60 dark:hover:bg-white/5",
                   ].join(" ")}
                 >
-                  <Link to={item.url} onClick={() => setOpenMobile(false)}>
-                    <item.icon className="size-5" />
-                    <span>{item.title}</span>
+                  <Link to={path} onClick={() => setOpenMobile(false)}>
+                    <Icono className="size-5" />
+                    <span>{titulo}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -90,31 +78,11 @@ export function AppSidebar() {
         <SidebarMenu className="gap-1">
           <SidebarMenuItem>
             <SidebarMenuButton
-              size="default"
               className="gap-3 text-[15px] font-normal text-gray-700 dark:text-white/70 hover:bg-white/60 dark:hover:bg-white/5"
-              onClick={toggleTheme}
+              onClick={() => setTheme(isDark ? "light" : "dark")}
             >
               {isDark ? <SunMedium className="size-5" /> : <MoonStar className="size-5" />}
               <span>{isDark ? "Modo claro" : "Modo oscuro"}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              size="lg"
-              isActive={pathname === "/app/ajustes"}
-              className={[
-                "gap-3 text-base transition-colors",
-                pathname === "/app/ajustes"
-                  ? "bg-[#708C3E]/15 text-[#708C3E] dark:bg-[#A7D878]/15 dark:text-[#A7D878] font-semibold"
-                  : "text-gray-700 dark:text-white/70 hover:bg-white/60 dark:hover:bg-white/5",
-              ].join(" ")}
-            >
-              <Link to="/app/ajustes" onClick={() => setOpenMobile(false)}>
-                <SlidersVertical className="size-5" />
-                <span>Ajustes</span>
-              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

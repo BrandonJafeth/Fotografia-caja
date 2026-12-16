@@ -1,33 +1,35 @@
-import { useState, useEffect } from 'react';
-import { Network, type ConnectionStatus } from '@capacitor/network';
+import { useEffect, useState } from "react"
+import { Capacitor } from "@capacitor/core"
+import { Network } from "@capacitor/network"
 
+/** Web/PWA: navigator.onLine + eventos. Nativo: @capacitor/network. */
 export function useNetwork() {
-  const [status, setStatus] = useState<ConnectionStatus | null>(null);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine))
 
   useEffect(() => {
-    // Get initial status
-    Network.getStatus().then(setStatus);
-
-    let handler: any;
-
-    // Listen for changes
-    const setupListener = async () => {
-      handler = await Network.addListener('networkStatusChange', (status) => {
-        setStatus(status);
-      });
-    };
-
-    setupListener();
-
-    return () => {
-      if (handler) {
-        handler.remove();
+    if (Capacitor.isNativePlatform()) {
+      let quitar: (() => void) | undefined
+      let activo = true
+      void Network.getStatus().then((s) => activo && setIsOnline(s.connected))
+      void Network.addListener("networkStatusChange", (s) => setIsOnline(s.connected)).then((h) => {
+        if (activo) quitar = () => void h.remove()
+        else void h.remove()
+      })
+      return () => {
+        activo = false
+        quitar?.()
       }
-    };
-  }, []);
+    }
 
-  return {
-    isOnline: status?.connected ?? true, // Assume online if status not yet known
-    status
-  };
+    const on = () => setIsOnline(true)
+    const off = () => setIsOnline(false)
+    window.addEventListener("online", on)
+    window.addEventListener("offline", off)
+    return () => {
+      window.removeEventListener("online", on)
+      window.removeEventListener("offline", off)
+    }
+  }, [])
+
+  return { isOnline }
 }

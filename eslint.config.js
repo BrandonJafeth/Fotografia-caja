@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dev-dist', 'android', 'ios', 'supabase/functions']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -19,5 +19,10 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+  },
+  {
+    // shadcn/ui y el provider de tema exportan variantes y hooks junto a componentes
+    files: ['src/shared/components/ui/**/*.tsx', 'src/shared/components/theme-provider.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

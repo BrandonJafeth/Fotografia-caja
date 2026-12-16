@@ -1,109 +1,73 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guía para Claude Code en este repo: **Fotografía Caja** (Photographic Chaguí), venta de fotos impresas en eventos.
+Web + PWA para iPhone, offline-first. No hay build nativo de iOS (no hay Mac).
 
 ## Commands
 
-PowerShell — `&&` not supported, use `;` or separate commands:
+PowerShell — `&&` no funciona, usar `;`:
 
 ```powershell
-# Dev server
 npm run dev
-
-# Build (required before Capacitor sync)
-npm run build
-
-# Lint
 npm run lint
-
-# Deploy to Android device (run sequentially)
-npm run build
-npx cap sync android
-npx cap run android
-
-# Open in Android Studio
-npx cap open android
+npm run test      # vitest run
+npm run build     # tsc -b + vite build + service worker
+npm run preview   # servir dist (probar PWA / modo avión)
 ```
+
+Android (opcional): `npm run build; npx cap sync android; npx cap run android`.
 
 ## Architecture
 
-Feature-based structure. Each feature under `src/features/` owns its full vertical slice:
-
 ```
 src/
-├── app/router/          # Route definitions
+├── app/router/          # AppRoutes, permisos.ts (roles → secciones, rutaInicial, resolverAcceso)
 ├── features/
-│   ├── auth/            # Auth store, hooks, services
-│   ├── catalog/         # Products + categories
-│   ├── sales/           # Sales management (most complex feature)
-│   ├── dashboard/       # Dashboard stats
-│   ├── reports/
-│   └── settings/
+│   ├── auth/            # LoginPage (usuario + PIN), useSesionStore (perfil, lugar, turno elegido, método)
+│   ├── precios/         # calcularPrecio() = misma lógica que precio_fotos() en SQL
+│   ├── ventas/          # Vender, Mis ventas, Ventas (anular), OperacionesConError
+│   ├── corte/           # Corte de papel (estado_corte / registrar_corte)
+│   ├── eventos/         # Eventos y turnos
+│   ├── gastos/
+│   ├── reports/         # reporte_eventos + gráficos + texto para WhatsApp
+│   ├── accesos/         # crear-acceso (Edge Function) + desactivar perfiles
+│   ├── lugares/         # Lugares, paquetes y precios (super admin)
+│   └── inicio/
 ├── shared/
-│   ├── components/ui/   # shadcn/ui components
-│   ├── components/layout/ # AppLayout, ProtectedRoute, AppSidebar
-│   ├── store/           # Zustand: useProfileStore, useOfflineStore
-│   ├── hooks/           # useNetwork (Capacitor), use-mobile
-│   ├── lib/             # supabase.ts (Supabase client)
-│   └── types/           # database.types.ts (Supabase-generated)
+│   ├── offline/         # outbox.ts (cola pura), outboxApp.ts (IndexedDB + store UI), sync.ts, clasificarError.ts
+│   ├── lib/             # supabase.ts, queryClient.ts (persister IndexedDB), formato.ts
+│   ├── components/      # layout/ (AppLayout, AppSidebar, ProtectedRoute), SyncManager, VigilanteSesion, EstadoSync, pwa/
+│   └── types/           # database.types.ts
+supabase/
+├── migrations/001_esquema_fotografia.sql   # NO cambiar sin preguntar al dueño
+└── functions/crear-acceso/index.ts
 ```
 
-## Data Layer Pattern
+## Reglas importantes
 
-Every feature follows: **Service → Hook → Component**
+- **Base de datos**: no modificar el esquema sin preguntar. El servidor calcula `ventas.total`, `lugar_id` y `cajero_id`; el cliente manda solo `id, turno_id, cantidad, metodo, vendida_en`.
+- **Ventas, gastos y cortes siempre pasan por el outbox** (`shared/offline`). Nunca insertar ventas directo.
+  Subida idempotente: `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`.
+- `calcularPrecio()` debe dar lo mismo que `precio_fotos()` en SQL. Si cambia una, cambiar la otra y los tests.
+- Permisos: agregar secciones en `app/router/permisos.ts` (el menú y el guard salen de ahí) y su test.
+- Supabase-js no borra la sesión cuando el refresh falla por red; no forzar logout por errores de red.
+- No se cierra sesión con operaciones pendientes en la cola.
 
-- **Services** (`feature/services/`): Raw Supabase calls, typed returns
-- **Hooks** (`feature/hooks/`): React Query wrappers with query key factories
-- **Mutations**: Invalidate query keys on success via `queryClient.invalidateQueries`
+## Data layer
 
-Query key factory pattern (follow this in all features):
-```typescript
-const productKeys = {
-  all: ["products"],
-  lists: () => [...productKeys.all, "list"],
-  list: (filters) => [...productKeys.lists(), { filters }],
-  detail: (id) => [...productKeys.all, "detail", id],
-}
-```
+Service → Hook → Component. Query keys con factories (`ventaKeys`, `turnoKeys`, `lugarKeys`...).
+React Query: stale 5 min, gc 7 días, `networkMode: offlineFirst`, caché persistido en IndexedDB.
 
-React Query config: stale 5min, cache 7 days, retry 1, no refetch on focus (offline-first).
+## Storage keys
 
-## State Management
+Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `-tema`, IndexedDB `fotografia-caja-outbox` y `fotografia-caja-cache`.
 
-- **React Query**: Server/async state
-- **Zustand** (`src/shared/store/`): Client-side persistent state
-  - `useProfileStore`: Avatar URL, WhatsApp phone
-  - `useOfflineStore`: Pending offline sales queue
+## UI
 
-## Supabase & Auth
+Tailwind v4 (`@tailwindcss/vite`), shadcn/ui en `shared/components/ui`, helpers en `shared/components/app` (Panel, Pagina, estilos).
+Verde `#6FA36A`/`#A7D878`, naranja `#E9A03B`/`#F0A94A`, botón primario `#5B732E`. Mobile-first, tema claro/oscuro.
+Toasts con `sileo`. Alias `@` → `src/`.
 
-Client in `src/shared/lib/supabase.ts`. Storage is platform-aware:
-- Native (Capacitor): `@capacitor/preferences`
-- Web: `localStorage`
+## Env
 
-Env vars required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-
-Auth flow: Login → rememberMe flag in storage → auto-login on next open → `/app`
-
-## Offline-First
-
-`OfflineSyncManager` component syncs `useOfflineStore` pending sales when network restored. `useNetwork` hook (Capacitor) monitors connectivity.
-
-## Capacitor / Mobile
-
-- App ID: `com.artesaniasguapinol.app`
-- Web dir: `dist` — always `npm run build` before `cap sync`
-- Native features used: `@capacitor/preferences`, `@capacitor/network`, `@capacitor/app` (hardware back button)
-- Safe area insets applied in `AppLayout`
-
-## UI Stack
-
-- Tailwind CSS v4 (no `tailwind.config.js` — configured via `@tailwindcss/vite`)
-- shadcn/ui components in `src/shared/components/ui/`
-- Radix UI Themes v3
-- Path alias `@` → `src/`
-- Theme support: light/dark/system via `ThemeProvider`
-
-## Images
-
-Cloudinary for product images. Env var: `VITE_CLOUDINARY_CLOUD_NAME`. Components: image cropper + multi-image upload in features/catalog.
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ACCESO_DOMINIO` (correo interno `usuario@dominio`).

@@ -1,3 +1,7 @@
+// Tipos escritos a mano desde supabase/migrations/001_esquema_fotografia.sql
+// con el mismo formato que `supabase gen types`. Para regenerarlos:
+//   npx supabase gen types typescript --project-id ngncfoxovnqmltktfpgd > src/shared/types/database.types.ts
+
 export type Json =
   | string
   | number
@@ -6,234 +10,430 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export interface Database {
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "13.0.5"
+  }
   public: {
     Tables: {
-      profiles: {
+      lugares: {
         Row: {
           id: string
-          email: string
-          full_name: string | null
-          avatar_url: string | null
-          role: string
-          whatsapp_phone: string | null
-          created_at: string
-          updated_at: string
+          nombre: string
+          precio_foto: number
+          precio_extra: number
+          modo_extra: Database["public"]["Enums"]["modo_extra"]
+          costo_hoja: number
+          activo: boolean
+          creado_en: string
         }
         Insert: {
-          id: string
-          email: string
-          full_name?: string | null
-          avatar_url?: string | null
-          role?: string
-          whatsapp_phone?: string | null
-          created_at?: string
-          updated_at?: string
+          id?: string
+          nombre: string
+          precio_foto?: number
+          precio_extra?: number
+          modo_extra?: Database["public"]["Enums"]["modo_extra"]
+          costo_hoja?: number
+          activo?: boolean
+          creado_en?: string
         }
         Update: {
           id?: string
-          email?: string
-          full_name?: string | null
-          avatar_url?: string | null
-          role?: string
-          whatsapp_phone?: string | null
-          created_at?: string
-          updated_at?: string
+          nombre?: string
+          precio_foto?: number
+          precio_extra?: number
+          modo_extra?: Database["public"]["Enums"]["modo_extra"]
+          costo_hoja?: number
+          activo?: boolean
+          creado_en?: string
         }
+        Relationships: []
       }
-      Compras: {
+      perfiles: {
         Row: {
           id: string
-          monto: number
-          fecha: string
-          tienda: string
-          created_at: string
+          nombre: string
+          usuario: string
+          rol: Database["public"]["Enums"]["rol_usuario"]
+          lugar_id: string | null
+          activo: boolean
+          expira_en: string | null
+          creado_por: string | null
+          creado_en: string
         }
         Insert: {
-          id?: string
-          monto: number
-          fecha: string
-          tienda: string
-          created_at?: string
+          id: string
+          nombre: string
+          usuario: string
+          rol: Database["public"]["Enums"]["rol_usuario"]
+          lugar_id?: string | null
+          activo?: boolean
+          expira_en?: string | null
+          creado_por?: string | null
+          creado_en?: string
         }
         Update: {
           id?: string
-          monto?: number
+          nombre?: string
+          usuario?: string
+          rol?: Database["public"]["Enums"]["rol_usuario"]
+          lugar_id?: string | null
+          activo?: boolean
+          expira_en?: string | null
+          creado_por?: string | null
+          creado_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perfiles_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paquetes: {
+        Row: {
+          id: string
+          lugar_id: string
+          cantidad: number
+          precio: number
+          activo: boolean
+        }
+        Insert: {
+          id?: string
+          lugar_id: string
+          cantidad: number
+          precio: number
+          activo?: boolean
+        }
+        Update: {
+          id?: string
+          lugar_id?: string
+          cantidad?: number
+          precio?: number
+          activo?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paquetes_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eventos: {
+        Row: {
+          id: string
+          lugar_id: string
+          nombre: string
+          fecha: string
+          cerrado: boolean
+          creado_por: string | null
+          creado_en: string
+        }
+        Insert: {
+          id?: string
+          lugar_id: string
+          nombre: string
           fecha?: string
-          tienda?: string
-          created_at?: string
-        }
-      }
-      products: {
-        Row: {
-          id: string
-          name: string
-          description: string | null
-          price: number
-          cost: number | null
-          sku: string | null
-          category: string | null
-          stock: number
-          min_stock: number
-          image_url: string | null
-          is_active: boolean
-          created_by: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          name: string
-          description?: string | null
-          price: number
-          cost?: number | null
-          sku?: string | null
-          category?: string | null
-          stock?: number
-          min_stock?: number
-          image_url?: string | null
-          is_active?: boolean
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
+          cerrado?: boolean
+          creado_por?: string | null
+          creado_en?: string
         }
         Update: {
           id?: string
-          name?: string
-          description?: string | null
-          price?: number
-          cost?: number | null
-          sku?: string | null
-          category?: string | null
-          stock?: number
-          min_stock?: number
-          image_url?: string | null
-          is_active?: boolean
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
+          lugar_id?: string
+          nombre?: string
+          fecha?: string
+          cerrado?: boolean
+          creado_por?: string | null
+          creado_en?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "eventos_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      customers: {
+      turnos: {
         Row: {
           id: string
-          name: string
-          email: string | null
-          phone: string | null
-          address: string | null
-          notes: string | null
-          created_by: string | null
-          created_at: string
-          updated_at: string
+          evento_id: string
+          lugar_id: string
+          nombre: string
+          estado: Database["public"]["Enums"]["estado_turno"]
+          papel_inicial: number | null
+          papel_sucio: number
+          papel_final: number | null
+          abierto_en: string
+          cerrado_en: string | null
+          cerrado_por: string | null
         }
         Insert: {
           id?: string
-          name: string
-          email?: string | null
-          phone?: string | null
-          address?: string | null
-          notes?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
+          evento_id: string
+          lugar_id?: string
+          nombre?: string
+          estado?: Database["public"]["Enums"]["estado_turno"]
+          papel_inicial?: number | null
+          papel_sucio?: number
+          papel_final?: number | null
+          abierto_en?: string
+          cerrado_en?: string | null
+          cerrado_por?: string | null
         }
         Update: {
           id?: string
-          name?: string
-          email?: string | null
-          phone?: string | null
-          address?: string | null
-          notes?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
+          evento_id?: string
+          lugar_id?: string
+          nombre?: string
+          estado?: Database["public"]["Enums"]["estado_turno"]
+          papel_inicial?: number | null
+          papel_sucio?: number
+          papel_final?: number | null
+          abierto_en?: string
+          cerrado_en?: string | null
+          cerrado_por?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "turnos_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "eventos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "turnos_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      sales: {
+      ventas: {
         Row: {
           id: string
-          customer_id: string | null
+          turno_id: string
+          lugar_id: string
+          cantidad: number
           total: number
-          subtotal: number
-          tax: number
-          discount: number
-          status: string
-          payment_method: string | null
-          notes: string | null
-          created_by: string | null
-          created_at: string
-          updated_at: string
+          metodo: Database["public"]["Enums"]["metodo_pago"]
+          cajero_id: string | null
+          vendida_en: string
+          recibida_en: string
+          anulada: boolean
+          motivo_anulacion: string | null
+          anulada_por: string | null
         }
         Insert: {
-          id?: string
-          customer_id?: string | null
-          total: number
-          subtotal: number
-          tax?: number
-          discount?: number
-          status?: string
-          payment_method?: string | null
-          notes?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          customer_id?: string | null
+          id: string
+          turno_id: string
+          lugar_id?: string
+          cantidad: number
           total?: number
-          subtotal?: number
-          tax?: number
-          discount?: number
-          status?: string
-          payment_method?: string | null
-          notes?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      sale_items: {
-        Row: {
-          id: string
-          sale_id: string
-          product_id: string | null
-          quantity: number
-          unit_price: number
-          subtotal: number
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          sale_id: string
-          product_id?: string | null
-          quantity: number
-          unit_price: number
-          subtotal: number
-          created_at?: string
+          metodo?: Database["public"]["Enums"]["metodo_pago"]
+          cajero_id?: string | null
+          vendida_en?: string
+          recibida_en?: string
+          anulada?: boolean
+          motivo_anulacion?: string | null
+          anulada_por?: string | null
         }
         Update: {
           id?: string
-          sale_id?: string
-          product_id?: string | null
-          quantity?: number
-          unit_price?: number
-          subtotal?: number
-          created_at?: string
+          turno_id?: string
+          lugar_id?: string
+          cantidad?: number
+          total?: number
+          metodo?: Database["public"]["Enums"]["metodo_pago"]
+          cajero_id?: string | null
+          vendida_en?: string
+          recibida_en?: string
+          anulada?: boolean
+          motivo_anulacion?: string | null
+          anulada_por?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "ventas_turno_id_fkey"
+            columns: ["turno_id"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gastos: {
+        Row: {
+          id: string
+          evento_id: string
+          lugar_id: string
+          concepto: string
+          monto: number
+          creado_por: string | null
+          creado_en: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          lugar_id?: string
+          concepto: string
+          monto: number
+          creado_por?: string | null
+          creado_en?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          lugar_id?: string
+          concepto?: string
+          monto?: number
+          creado_por?: string | null
+          creado_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "eventos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_lugar_id_fkey"
+            columns: ["lugar_id"]
+            isOneToOne: false
+            referencedRelation: "lugares"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      administra_lugar: {
+        Args: { p_lugar: string }
+        Returns: boolean
+      }
+      es_super_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      estado_corte: {
+        Args: { p_turno: string }
+        Returns: {
+          turno_id: string
+          estado: Database["public"]["Enums"]["estado_turno"]
+          papel_inicial: number | null
+          fotos_vendidas: number
+          papel_sucio: number
+          papel_final: number | null
+          papel_esperado: number | null
+          diferencia: number | null
+        }[]
+      }
+      mi_lugar: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      mi_rol: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["rol_usuario"]
+      }
+      precio_fotos: {
+        Args: { p_lugar: string; p_cantidad: number }
+        Returns: number
+      }
+      puede_ver_lugar: {
+        Args: { p_lugar: string }
+        Returns: boolean
+      }
+      registrar_corte: {
+        Args: {
+          p_turno: string
+          p_papel_inicial: number | null
+          p_papel_sucio: number | null
+          p_papel_final: number | null
+          p_cerrar?: boolean
+        }
+        Returns: {
+          turno_id: string
+          estado: Database["public"]["Enums"]["estado_turno"]
+          papel_inicial: number | null
+          fotos_vendidas: number
+          papel_sucio: number
+          papel_final: number | null
+          papel_esperado: number | null
+          diferencia: number | null
+        }[]
+      }
+      reporte_eventos: {
+        Args: { p_desde?: string | null; p_hasta?: string | null; p_lugar?: string | null }
+        Returns: {
+          evento_id: string
+          evento: string
+          fecha: string
+          lugar_id: string
+          lugar: string
+          fotos: number
+          ventas_total: number
+          efectivo: number
+          sinpe: number
+          papel_sucio: number
+          costo_papel: number
+          gastos: number
+          ganancia: number
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      estado_turno: "abierto" | "cerrado"
+      metodo_pago: "efectivo" | "sinpe"
+      modo_extra: "por_foto" | "repetir_paquetes"
+      rol_usuario: "super_admin" | "encargado" | "cajero" | "impresor"
     }
     CompositeTypes: {
       [_ in never]: never
     }
   }
 }
+
+type PublicSchema = Database["public"]
+
+export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"]
+export type TablesInsert<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Insert"]
+export type TablesUpdate<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Update"]
+export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T]
+export type FunctionReturns<T extends keyof PublicSchema["Functions"]> = PublicSchema["Functions"][T]["Returns"]
+
+export type Lugar = Tables<"lugares">
+export type Perfil = Tables<"perfiles">
+export type Paquete = Tables<"paquetes">
+export type Evento = Tables<"eventos">
+export type Turno = Tables<"turnos">
+export type Venta = Tables<"ventas">
+export type Gasto = Tables<"gastos">
+export type Rol = Enums<"rol_usuario">
+export type MetodoPago = Enums<"metodo_pago">
+export type ModoExtra = Enums<"modo_extra">
+export type EstadoCorte = FunctionReturns<"estado_corte">[number]
+export type FilaReporte = FunctionReturns<"reporte_eventos">[number]

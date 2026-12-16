@@ -45,7 +45,7 @@ export function SummaryCards({ totalIncome, totalExpenses, balance, isLoading }:
           <CardContent className="p-4">
             <div className="mb-2 flex items-center gap-1.5">
               <TrendingUp className="size-4 shrink-0 text-[#6FA36A] dark:text-[#A7D878]" />
-              <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Ingresos</p>
+              <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Ventas</p>
             </div>
             <p className="truncate text-lg font-bold tracking-tight text-[#6FA36A] dark:text-[#A7D878]">
               {fmt(totalIncome)}
@@ -58,7 +58,7 @@ export function SummaryCards({ totalIncome, totalExpenses, balance, isLoading }:
           <CardContent className="p-4">
             <div className="mb-2 flex items-center gap-1.5">
               <TrendingDown className="size-4 shrink-0 text-[#E9A03B] dark:text-[#F0A94A]" />
-              <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Egresos</p>
+              <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Gastos y papel</p>
             </div>
             <p className="truncate text-lg font-bold tracking-tight text-[#E9A03B] dark:text-[#F0A94A]">
               {fmt(totalExpenses)}
@@ -72,7 +72,7 @@ export function SummaryCards({ totalIncome, totalExpenses, balance, isLoading }:
         <CardContent className="flex items-center justify-between p-4">
           <div className="flex items-center gap-2">
             <Wallet className="size-5 text-gray-400 dark:text-white/30" />
-            <p className="text-sm font-semibold text-gray-500 dark:text-white/45">Saldo restante</p>
+            <p className="text-sm font-semibold text-gray-500 dark:text-white/45">Ganancia</p>
           </div>
           <p className={[
             "text-2xl font-bold tracking-tight",

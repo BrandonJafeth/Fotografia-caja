@@ -1,0 +1,122 @@
+import { useMemo, useState } from "react"
+import { Ban, ListChecks, Loader2 } from "lucide-react"
+import { sileo } from "sileo"
+import { useLugarActivo } from "@/features/auth/store/useSesionStore"
+import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
+import { EstadoSync } from "@/shared/components/EstadoSync"
+import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
+import { botonPrimario, botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
+import { cn } from "@/shared/utils"
+import { useAnularVenta, useVentasTurno, type VentaVista } from "../hooks/useVentas"
+import { VentaFila } from "../components/VentaFila"
+import { OperacionesConError } from "../components/OperacionesConError"
+import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
+
+export default function VentasPage() {
+  const lugarActivo = useLugarActivo()
+  const { data: turnos = [], isLoading: cargandoTurnos } = useTurnosRecientes(lugarActivo)
+  const [elegido, setElegido] = useState<string | null>(null)
+  const turnoId = useMemo(() => {
+    if (elegido && turnos.some((t) => t.id === elegido)) return elegido
+    return (turnos.find((t) => t.estado === "abierto") ?? turnos[0])?.id ?? null
+  }, [elegido, turnos])
+  const turno = turnos.find((t) => t.id === turnoId)
+
+  const { ventas, totales, isLoading } = useVentasTurno(turnoId)
+  const [anulando, setAnulando] = useState<VentaVista | null>(null)
+  const [motivo, setMotivo] = useState("")
+  const anular = useAnularVenta()
+
+  const confirmarAnular = async () => {
+    if (!anulando || !motivo.trim()) return
+    try {
+      await anular.mutateAsync({ id: anulando.id, motivo: motivo.trim() })
+      sileo.success({ title: "Venta anulada", duration: 1500 })
+      setAnulando(null)
+      setMotivo("")
+    } catch (e) {
+      sileo.error({ title: "No se pudo anular", description: mensajeError(e) })
+    }
+  }
+
+  return (
+    <Pagina>
+      <PageHeader titulo="Ventas" subtitulo="Por turno. Anular pide un motivo." />
+      <OperacionesConError />
+
+      {!cargandoTurnos && turnos.length === 0 ? (
+        <Vacio icono={<ListChecks className="size-6" />} titulo="Todavía no hay turnos" texto="Creá un evento y un turno en Eventos." />
+      ) : (
+        <>
+          <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
+          {turno && (
+            <p className="-mt-2 text-xs text-gray-500 dark:text-white/50">
+              {turno.eventos && fmtFecha(turno.eventos.fecha)} · {turno.estado === "abierto" ? "Turno abierto" : "Turno cerrado"}
+            </p>
+          )}
+          <div className="grid grid-cols-3 gap-2.5">
+            <Dato titulo="Ventas" valor={totales.ventas} />
+            <Dato titulo="Fotos" valor={totales.fotos} />
+            <Dato titulo="Total" valor={fmtCRC(totales.total)} color={textoVerde} pequeño />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Dato titulo="Efectivo" valor={fmtCRC(totales.efectivo)} pequeño />
+            <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
+          </div>
+          <EstadoSync />
+
+          {isLoading && ventas.length === 0 ? (
+            <div className={cn(panelClass, "h-40 animate-pulse")} />
+          ) : ventas.length === 0 ? (
+            <Vacio titulo="Sin ventas en este turno" />
+          ) : (
+            <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+              {ventas.map((v) => (
+                <VentaFila
+                  key={v.id}
+                  venta={v}
+                  accion={
+                    v.estado === "subida" && !v.anulada ? (
+                      <button
+                        type="button"
+                        onClick={() => setAnulando(v)}
+                        className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                      >
+                        <Ban className="size-4" /> Anular
+                      </button>
+                    ) : null
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <Dialog open={!!anulando} onOpenChange={(o) => !o && setAnulando(null)}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>Anular venta</DialogTitle>
+            <DialogDescription>
+              {anulando && `${anulando.cantidad} fotos · ${fmtCRC(anulando.total)}. Deja de contar en totales y en el corte.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div>
+            <Etiqueta htmlFor="motivo">Motivo</Etiqueta>
+            <input id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej. se registró dos veces" className={campoClass} autoFocus />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={botonSecundario} onClick={() => setAnulando(null)}>
+              Cancelar
+            </button>
+            <button type="button" className={cn(botonPrimario, "bg-red-600 hover:bg-red-700")} disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
+              {anular.isPending && <Loader2 className="size-4 animate-spin" />} Anular
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </Pagina>
+  )
+}

@@ -1,0 +1,183 @@
+import { useMemo, useState } from "react"
+import { Loader2, Lock, Printer } from "lucide-react"
+import { sileo } from "sileo"
+import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
+import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
+import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
+import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
+import { EstadoSync } from "@/shared/components/EstadoSync"
+import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
+import { botonPrimario, botonSecundario, campoClass, panelClass, textoNaranja, textoVerde } from "@/shared/components/app/estilos"
+import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
+import { useOutboxStore } from "@/shared/offline/outboxApp"
+import { mensajeError } from "@/shared/lib/formato"
+import type { EstadoCorte } from "@/shared/types/database.types"
+import { cn } from "@/shared/utils"
+import { useEstadoCorte, useRegistrarCorte } from "../hooks/useCorte"
+import { cuentaPapel } from "../services/corte.service"
+
+const aNumero = (s: string): number | null => (s.trim() === "" ? null : Math.max(0, Math.floor(Number(s)) || 0))
+const aTexto = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n))
+
+function CampoPapel({ id, etiqueta, valor, onCambio, deshabilitado, ayuda }: {
+  id: string
+  etiqueta: string
+  valor: string
+  onCambio: (v: string) => void
+  deshabilitado?: boolean
+  ayuda?: string
+}) {
+  return (
+    <div>
+      <Etiqueta htmlFor={id}>{etiqueta}</Etiqueta>
+      <input
+        id={id}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={valor}
+        disabled={deshabilitado}
+        onChange={(e) => onCambio(e.target.value.replace(/\D/g, ""))}
+        className={cn(campoClass, "text-center text-2xl font-bold tabular-nums disabled:opacity-60")}
+      />
+      {ayuda && <p className="mt-1 text-xs text-gray-500 dark:text-white/45">{ayuda}</p>}
+    </div>
+  )
+}
+
+/** Formulario; se monta de nuevo (key) cuando cambia el turno o llegan datos del servidor. */
+function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCorte | null }) {
+  const usuarioId = useSesionStore((s) => s.perfil!.id)
+  const rol = useSesionStore((s) => s.perfil!.rol)
+  const registrar = useRegistrarCorte()
+  const cortePendiente = useOutboxStore((s) => s.pendientes.some((o) => o.tipo === "corte" && o.datos.p_turno === turno.id))
+
+  const [inicial, setInicial] = useState(aTexto(estado?.papel_inicial ?? turno.papel_inicial))
+  const [sucio, setSucio] = useState(aTexto(estado?.papel_sucio ?? turno.papel_sucio))
+  const [final, setFinal] = useState(aTexto(estado?.papel_final ?? turno.papel_final))
+  const [confirmarCierre, setConfirmarCierre] = useState(false)
+
+  const cerrado = turno.estado === "cerrado"
+  const soloLectura = cerrado && rol === "impresor"
+  const fotos = estado?.fotos_vendidas ?? 0
+  const { esperado, diferencia } = cuentaPapel(aNumero(inicial), fotos, aNumero(sucio) ?? 0, aNumero(final))
+  const cuadra = diferencia === 0
+
+  const guardar = async (cerrar: boolean) => {
+    try {
+      const r = await registrar.mutateAsync({
+        turnoId: turno.id,
+        inicial: aNumero(inicial),
+        sucio: aNumero(sucio) ?? 0,
+        final: aNumero(final),
+        cerrar,
+        usuarioId,
+      })
+      if (!r || r.detenidaPorRed) {
+        sileo.warning({ title: "Guardado en el teléfono", description: "Se sube cuando vuelva la señal.", duration: 2500 })
+      } else if (r.conError > 0) {
+        sileo.error({ title: "El servidor no aceptó el corte", description: "Revisalo en Ventas → operaciones con error." })
+      } else {
+        sileo.success({ title: cerrar ? "Turno cerrado" : "Corte guardado", duration: 1500 })
+      }
+    } catch (e) {
+      sileo.error({ title: "No se pudo guardar", description: mensajeError(e) })
+    }
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2.5">
+        <CampoPapel id="inicial" etiqueta="Papel inicial" valor={inicial} onCambio={setInicial} deshabilitado={soloLectura} />
+        <CampoPapel id="sucio" etiqueta="Sucio" valor={sucio} onCambio={setSucio} deshabilitado={soloLectura} />
+        <CampoPapel id="final" etiqueta="Papel final" valor={final} onCambio={setFinal} deshabilitado={soloLectura} />
+      </div>
+
+      <div className={cn(panelClass, "grid grid-cols-3 divide-x divide-border/50 p-0")}>
+        <div className="p-4 text-center">
+          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Fotos vendidas</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900 dark:text-white">{fotos}</p>
+        </div>
+        <div className="p-4 text-center">
+          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Papel esperado</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900 dark:text-white">{esperado ?? "—"}</p>
+        </div>
+        <div className="p-4 text-center">
+          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Diferencia</p>
+          <p className={cn("mt-1 text-3xl font-bold tabular-nums", diferencia === null ? "text-gray-400" : cuadra ? textoVerde : textoNaranja)}>
+            {diferencia === null ? "—" : diferencia > 0 ? `+${diferencia}` : diferencia}
+          </p>
+        </div>
+      </div>
+      {diferencia !== null && (
+        <p className={cn("-mt-2 text-center text-sm font-semibold", cuadra ? textoVerde : textoNaranja)}>
+          {cuadra ? "El papel cuadra" : diferencia > 0 ? `Sobran ${diferencia} hojas` : `Faltan ${-diferencia} hojas`}
+        </p>
+      )}
+      {cortePendiente && <p className={cn("text-center text-sm", textoNaranja)}>Hay un corte guardado sin subir todavía.</p>}
+
+      {soloLectura ? (
+        <div className={cn(panelClass, "flex items-center justify-center gap-2 p-4 text-sm font-semibold text-gray-600 dark:text-white/60")}>
+          <Lock className="size-4" /> Turno cerrado
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" className={botonSecundario} disabled={registrar.isPending} onClick={() => guardar(false)}>
+            {registrar.isPending && <Loader2 className="size-4 animate-spin" />} Guardar
+          </button>
+          <button
+            type="button"
+            className={botonPrimario}
+            disabled={registrar.isPending || aNumero(inicial) === null || aNumero(final) === null}
+            onClick={() => setConfirmarCierre(true)}
+          >
+            {cerrado ? "Guardar cerrado" : "Cerrar turno"}
+          </button>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={confirmarCierre}
+        onOpenChange={setConfirmarCierre}
+        onConfirm={() => {
+          setConfirmarCierre(false)
+          void guardar(true)
+        }}
+        title="¿Cerrar el turno?"
+        description={`Ya no se podrán registrar ventas nuevas en ${turno.nombre}. Las ventas hechas antes del cierre que no se hayan subido se aceptan igual.`}
+        confirmText="Cerrar turno"
+        variant="default"
+      />
+    </>
+  )
+}
+
+export default function CortePage() {
+  const lugarActivo = useLugarActivo()
+  const { data: turnos = [], isLoading } = useTurnosRecientes(lugarActivo)
+  const [elegido, setElegido] = useState<string | null>(null)
+  const turnoId = useMemo(() => {
+    if (elegido && turnos.some((t) => t.id === elegido)) return elegido
+    return (turnos.find((t) => t.estado === "abierto") ?? turnos[0])?.id ?? null
+  }, [elegido, turnos])
+  const turno = turnos.find((t) => t.id === turnoId) ?? null
+  const { data: estado, isLoading: cargandoEstado, dataUpdatedAt } = useEstadoCorte(turnoId)
+
+  return (
+    <Pagina className="max-w-xl">
+      <PageHeader titulo="Corte de papel" subtitulo="Papel inicial − fotos vendidas − sucio = papel esperado" />
+      {!isLoading && turnos.length === 0 ? (
+        <Vacio icono={<Printer className="size-6" />} titulo="No hay turnos" texto="El encargado tiene que abrir un turno primero." />
+      ) : (
+        <>
+          <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
+          {turno && (cargandoEstado && !estado ? (
+            <div className={cn(panelClass, "h-48 animate-pulse")} />
+          ) : (
+            <FormCorte key={`${turno.id}-${turno.estado}-${dataUpdatedAt}`} turno={turno} estado={estado ?? null} />
+          ))}
+        </>
+      )}
+      <EstadoSync />
+    </Pagina>
+  )
+}

@@ -1,56 +1,25 @@
-import { useEffect, useState } from "react"
+import { useEffect, type ReactNode } from "react"
 import { Navigate } from "react-router-dom"
-import { supabase } from "@/lib/supabase"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { cerrarSesion } from "@/features/auth/services/auth.service"
+import { resolverAcceso, type Seccion } from "@/app/router/permisos"
 
-export default function ProtectedRoute({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  const [loading, setLoading] = useState(true)
-  const [hasSession, setHasSession] = useState(false)
-
+function SalidaForzada({ mensaje }: { mensaje?: string }) {
   useEffect(() => {
-    let active = true
+    void cerrarSesion(mensaje)
+  }, [mensaje])
+  return null
+}
 
-    const checkSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
+/** Guard por rol: cada rol solo entra a sus secciones. */
+export function ProtectedRoute({ seccion, children }: { seccion: Seccion; children: ReactNode }) {
+  const perfil = useSesionStore((s) => s.perfil)
+  const acceso = resolverAcceso(perfil, seccion)
 
-      if (!active) return
-
-      setHasSession(!!session)
-      setLoading(false)
-    }
-
-    checkSession()
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return
-      setHasSession(!!session)
-      setLoading(false)
-    })
-
-    return () => {
-      active = false
-      subscription.unsubscribe()
-    }
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Cargando...
-      </div>
-    )
-  }
-
-  if (!hasSession) {
+  if (acceso.tipo === "login") {
+    if (perfil) return <SalidaForzada mensaje={acceso.mensaje} />
     return <Navigate to="/login" replace />
   }
-
+  if (acceso.tipo === "redirigir") return <Navigate to={acceso.a} replace />
   return <>{children}</>
 }

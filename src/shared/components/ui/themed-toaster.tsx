@@ -1,6 +1,16 @@
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { Toaster } from "sileo"
 import { useTheme } from "@/shared/components/theme-provider"
+
+const consulta = "(prefers-color-scheme: dark)"
+
+function suscribirSistema(cb: () => void) {
+    const mq = window.matchMedia(consulta)
+    mq.addEventListener("change", cb)
+    return () => mq.removeEventListener("change", cb)
+}
+
+const sistemaOscuro = () => window.matchMedia(consulta).matches
 
 /**
  * Theme-aware Sileo Toaster.
@@ -9,31 +19,13 @@ import { useTheme } from "@/shared/components/theme-provider"
  */
 export function ThemedToaster() {
     const { theme } = useTheme()
-    const [isDark, setIsDark] = useState(false)
-
-    useEffect(() => {
-        // Resolve "system" → actual theme by checking the DOM class
-        const resolved =
-            theme === "system"
-                ? document.documentElement.classList.contains("dark")
-                : theme === "dark"
-        setIsDark(resolved)
-    }, [theme])
-
-    // Also listen for system preference changes when theme === "system"
-    useEffect(() => {
-        if (theme !== "system") return
-
-        const mq = window.matchMedia("(prefers-color-scheme: dark)")
-        const handler = (e: MediaQueryListEvent) => setIsDark(e.matches)
-        mq.addEventListener("change", handler)
-        return () => mq.removeEventListener("change", handler)
-    }, [theme])
+    const oscuroSistema = useSyncExternalStore(suscribirSistema, sistemaOscuro, () => false)
+    const isDark = theme === "system" ? oscuroSistema : theme === "dark"
 
     return (
         <Toaster
-            position="top-right"
-            offset={{ top: "calc(1rem + var(--safe-area-inset-top))", right: 16 }}
+            position="top-center"
+            offset={{ top: "calc(0.75rem + var(--safe-area-inset-top))" }}
             options={
                 isDark
                     ? {

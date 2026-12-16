@@ -1,40 +1,24 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./index.css";
-import { QueryClient } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { ThemeProvider } from "@/shared/components/theme-provider";
-import App from "./App.tsx";
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import "./index.css"
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
+import { ThemeProvider } from "@/shared/components/theme-provider"
+import { CACHE_MAX_AGE, queryClient, queryPersister } from "@/shared/lib/queryClient"
+import { pedirAlmacenamientoPersistente } from "@/shared/components/pwa/plataforma"
+import App from "./App.tsx"
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 1000 * 60 * 5,       // 5 minutos en memoria
-      gcTime: 1000 * 60 * 60 * 24 * 7, // 7 días — se mantiene en cache offline
-      refetchOnWindowFocus: false,
-    },
-  },
-});
-
-const persister = createSyncStoragePersister({
-  storage: window.localStorage,
-  key: "artesanias-guapinol-query-cache",
-});
+// Que el navegador no borre la cola de ventas ni el caché por falta de espacio
+void pedirAlmacenamientoPersistente()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{
-        persister,
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 días
-      }}
+      persistOptions={{ persister: queryPersister, maxAge: CACHE_MAX_AGE, buster: "fotografia-caja-v1" }}
     >
-      <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
+      <ThemeProvider defaultTheme="system" storageKey="fotografia-caja-tema">
         <App />
       </ThemeProvider>
     </PersistQueryClientProvider>
   </StrictMode>,
-);
+)

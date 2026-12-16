@@ -1,0 +1,76 @@
+import { useState } from "react"
+import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react"
+import { sileo } from "sileo"
+import { outbox, useOutboxStore } from "@/shared/offline/outboxApp"
+import { sincronizarAhora } from "@/shared/offline/sync"
+import type { Operacion } from "@/shared/offline/outbox"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
+import { fmtCRC, fmtFechaHora } from "@/shared/lib/formato"
+
+function describir(op: Operacion) {
+  switch (op.tipo) {
+    case "venta":
+      return `Venta: ${op.datos.cantidad} fotos · ${fmtCRC(op.extra.total)} · ${op.datos.metodo === "sinpe" ? "SINPE" : "Efectivo"}`
+    case "gasto":
+      return `Gasto: ${op.datos.concepto} · ${fmtCRC(op.datos.monto)}`
+    case "corte":
+      return `Corte de papel${op.datos.p_cerrar ? " y cierre de turno" : ""}`
+  }
+}
+
+/** Operaciones que el servidor rechazó. No se pierden: se pueden reintentar o descartar. */
+export function OperacionesConError() {
+  const errores = useOutboxStore((s) => s.errores)
+  const usuarioId = useSesionStore((s) => s.perfil?.id)
+  const [descartar, setDescartar] = useState<Operacion | null>(null)
+
+  if (errores.length === 0) return null
+
+  const reintentar = async (op: Operacion) => {
+    if (!usuarioId) return
+    await outbox.reintentarError(op.id, usuarioId)
+    const r = await sincronizarAhora()
+    if (r && r.conError === 0 && !r.detenidaPorRed) sileo.success({ title: "Subida", duration: 1500 })
+  }
+
+  return (
+    <div className="rounded-2xl border border-red-300/60 bg-red-50/80 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+      <p className="flex items-center gap-2 font-bold text-red-700 dark:text-red-300">
+        <AlertTriangle className="size-5" /> {errores.length} {errores.length === 1 ? "operación" : "operaciones"} con error en este teléfono
+      </p>
+      <p className="mt-1 text-xs text-red-700/80 dark:text-red-300/80">
+        El servidor no las aceptó. Revisá el motivo; “Reintentar” las vuelve a mandar a tu nombre.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {errores.map((op) => (
+          <li key={op.id} className="rounded-xl bg-white/80 p-3 text-sm dark:bg-black/20">
+            <p className="font-semibold text-gray-900 dark:text-white">{describir(op)}</p>
+            <p className="text-xs text-gray-500 dark:text-white/50">{fmtFechaHora(op.creada_en)}</p>
+            <p className="mt-1 text-xs text-red-600 dark:text-red-400">{op.error}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-[#708C3E]/15 px-3 py-1.5 text-xs font-semibold text-[#5B732E] dark:text-[#A7D878]">
+                <RotateCcw className="size-3.5" /> Reintentar
+              </button>
+              <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
+                <Trash2 className="size-3.5" /> Descartar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ConfirmModal
+        open={!!descartar}
+        onOpenChange={(o) => !o && setDescartar(null)}
+        onConfirm={async () => {
+          if (descartar) await outbox.descartarError(descartar.id)
+          setDescartar(null)
+        }}
+        title="¿Descartar esta operación?"
+        description="Se borra de este teléfono y no se va a subir. Anotala antes si hace falta."
+        confirmText="Descartar"
+        variant="destructive"
+      />
+    </div>
+  )
+}
