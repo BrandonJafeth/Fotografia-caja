@@ -30,7 +30,7 @@ Variables (también en Vercel):
 |---|---|
 | `VITE_SUPABASE_URL` | `https://ngncfoxovnqmltktfpgd.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | clave publicable (`sb_publishable_...`) |
-| `VITE_ACCESO_DOMINIO` | `acceso.photographicchagui.com` (igual al secret `ACCESO_DOMINIO` de la función) |
+| `VITE_ACCESO_DOMINIO` | `acceso.chaguifotografia.com` (igual al secret `ACCESO_DOMINIO` de la función) |
 
 ## Comandos
 
@@ -51,7 +51,7 @@ sh scripts/generar-iconos.sh   # regenerar íconos y logo desde branding/logo-ph
   ```bash
   npx supabase login
   npx supabase link --project-ref ngncfoxovnqmltktfpgd
-  npx supabase secrets set ACCESO_DOMINIO=acceso.photographicchagui.com
+  npx supabase secrets set ACCESO_DOMINIO=acceso.chaguifotografia.com
   npx supabase functions deploy crear-acceso
   ```
 
