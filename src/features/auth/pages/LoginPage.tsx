@@ -28,10 +28,19 @@ export default function LoginPage() {
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState("")
   const [intento, setIntento] = useState(0)
+  // Dueño (super admin): entra con correo y contraseña en vez de usuario y PIN
+  const [modoDueno, setModoDueno] = useState(false)
 
   if (perfil && perfilVigente(perfil)) return <Navigate to={rutaInicial(perfil.rol)} replace />
 
-  const modoCorreo = esCorreo(usuario)
+  const modoCorreo = modoDueno || esCorreo(usuario)
+
+  const cambiarModo = () => {
+    setModoDueno((m) => !m)
+    setUsuario("")
+    setClave("")
+    setError("")
+  }
 
   const entrar = async (claveFinal = clave) => {
     if (!usuario.trim() || !claveFinal || cargando) return
@@ -82,7 +91,9 @@ export default function LoginPage() {
           />
           <div className="filete mt-3 w-full" />
           <h1 className="titular mt-4 text-[1.65rem] italic leading-tight">Caja de eventos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Entrá con el usuario y el PIN que te dieron.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {modoDueno ? "Entrá con tu correo y contraseña." : "Entrá con el usuario y el PIN que te dieron."}
+          </p>
         </header>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col">
@@ -93,10 +104,12 @@ export default function LoginPage() {
           )}
 
           <label htmlFor="usuario" className="mb-1.5 text-sm font-medium text-muted-foreground">
-            Usuario
+            {modoDueno ? "Correo" : "Usuario"}
           </label>
           <input
             id="usuario"
+            type={modoDueno ? "email" : "text"}
+            inputMode={modoDueno ? "email" : "text"}
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
             onKeyDown={(e) => {
@@ -110,7 +123,7 @@ export default function LoginPage() {
             autoComplete="username"
             spellCheck={false}
             enterKeyHint="next"
-            placeholder="ej. maria123"
+            placeholder={modoDueno ? "tu@correo.com" : "ej. maria123"}
             className={campo}
             required
           />
@@ -220,7 +233,15 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6">
+        <button
+          type="button"
+          onClick={cambiarModo}
+          className="mx-auto mt-4 rounded-lg px-3 py-2 text-sm font-medium text-oro underline-offset-4 hover:underline"
+        >
+          {modoDueno ? "Entrar con usuario y PIN" : "Soy el dueño · entrar con correo"}
+        </button>
+
+        <div className="mt-4">
           <InstalarApp variante="login" />
         </div>
 
