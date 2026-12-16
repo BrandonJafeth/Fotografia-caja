@@ -49,7 +49,7 @@ export function OperacionesConError() {
             <p className="text-xs text-muted-foreground">{fmtFechaHora(op.creada_en)}</p>
             <p className="mt-1 text-xs text-destructive">{op.error}</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-semibold text-oro">
+              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-semibold text-acento">
                 <RotateCcw className="size-3.5" /> Reintentar
               </button>
               <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-destructive">

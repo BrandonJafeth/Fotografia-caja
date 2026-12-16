@@ -66,7 +66,7 @@ Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `
 ## UI
 
 Tailwind v4 (`@tailwindcss/vite`), shadcn/ui en `shared/components/ui`, helpers en `shared/components/app` (Panel, Pagina, estilos).
-Negro + oro del logo (ver `DESIGN.md`): usar tokens (`bg-card`, `text-oro`, `text-exito`, `text-aviso`, `text-destructive`, `btn-oro`), nunca hex sueltos. Títulos `.titular` (Playfair), montos `.cifra`. Mobile-first, oscuro por defecto.
+Neutro gris/blanco, Poppins, WCAG AA (ver `DESIGN.md`): usar tokens (`bg-card`, `text-acento`, `text-exito`, `text-aviso`, `text-destructive`, `btn-primario`), nunca hex sueltos. Títulos `.titular`, montos `.cifra`. Mobile-first, oscuro por defecto.
 Toasts con `sileo`. Alias `@` → `src/`.
 
 ## Env

@@ -85,7 +85,7 @@ export default function AppLayout() {
                 <button
                   type="button"
                   aria-label="Cuenta"
-                  className="flex size-10 items-center justify-center rounded-full border border-primary/50 bg-card text-sm font-semibold text-oro transition hover:border-primary"
+                  className="flex size-10 items-center justify-center rounded-full border border-primary/50 bg-card text-sm font-semibold text-acento transition hover:border-primary"
                 >
                   {iniciales(perfil.nombre) || "?"}
                 </button>
@@ -114,9 +114,9 @@ export default function AppLayout() {
 
         {vistaComo && perfil.rol === "super_admin" && (
           <div className="sticky top-[calc(3.5rem+var(--safe-area-inset-top))] z-30 flex items-center gap-3 border-b border-primary/40 bg-background px-3 py-2 text-sm lg:top-[60px] lg:px-6">
-            <Eye className="size-4 shrink-0 text-oro" />
+            <Eye className="size-4 shrink-0 text-acento" />
             <p className="min-w-0 flex-1 truncate text-foreground">
-              Viendo como <b className="font-semibold text-oro">{NOMBRE_ROL[vistaComo].toLowerCase()}</b>
+              Viendo como <b className="font-semibold text-acento">{NOMBRE_ROL[vistaComo].toLowerCase()}</b>
               <span className="hidden text-muted-foreground sm:inline"> · vista previa con tus datos</span>
             </p>
             <button
@@ -125,7 +125,7 @@ export default function AppLayout() {
                 setVistaComo(null)
                 navigate("/app/vista-roles")
               }}
-              className="btn-oro shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
+              className="btn-primario shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
             >
               Volver a super admin
             </button>

@@ -34,7 +34,7 @@ export function Pagina({ children, className }: { children: ReactNode; className
 export function Vacio({ icono, titulo, texto, children }: { icono?: ReactNode; titulo: string; texto?: string; children?: ReactNode }) {
   return (
     <div className={cn(panelClass, "flex flex-col items-center gap-2 border-dashed px-6 py-10 text-center")}>
-      {icono && <div className="flex size-12 items-center justify-center rounded-full ring-1 ring-primary/40 text-oro">{icono}</div>}
+      {icono && <div className="flex size-12 items-center justify-center rounded-full ring-1 ring-primary/40 text-acento">{icono}</div>}
       <p className="text-base font-semibold text-foreground">{titulo}</p>
       {texto && <p className="max-w-sm text-sm text-muted-foreground">{texto}</p>}
       {children}

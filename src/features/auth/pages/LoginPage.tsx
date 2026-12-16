@@ -90,7 +90,7 @@ export default function LoginPage() {
             draggable={false}
           />
           <div className="filete mt-3 w-full" />
-          <h1 className="titular mt-4 text-[1.65rem] italic leading-tight">Caja de eventos</h1>
+          <h1 className="titular mt-4 text-[1.6rem] leading-tight">Caja de eventos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {modoDueno ? "Entrá con tu correo y contraseña." : "Entrá con el usuario y el PIN que te dieron."}
           </p>
@@ -172,7 +172,7 @@ export default function LoginPage() {
                           error ? "border-destructive/70" : actual ? "border-primary" : lleno ? "border-primary/50" : "border-input",
                         )}
                       >
-                        {lleno && <span className="size-3 rounded-full bg-oro" />}
+                        {lleno && <span className="size-3 rounded-full bg-acento" />}
                       </span>
                     )
                   })}
@@ -226,7 +226,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={cargando || !usuario.trim() || !clave}
-            className="btn-oro mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold"
+            className="btn-primario mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold"
           >
             {cargando && <Loader2 className="size-5 animate-spin" />}
             {cargando ? "Entrando…" : "Entrar"}
@@ -236,7 +236,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={cambiarModo}
-          className="mx-auto mt-4 rounded-lg px-3 py-2 text-sm font-medium text-oro underline-offset-4 hover:underline"
+          className="mx-auto mt-4 rounded-lg px-3 py-2 text-sm font-medium text-acento underline-offset-4 hover:underline"
         >
           {modoDueno ? "Entrar con usuario y PIN" : "Soy el dueño · entrar con correo"}
         </button>

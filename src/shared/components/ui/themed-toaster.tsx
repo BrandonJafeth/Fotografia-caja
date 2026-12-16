@@ -40,8 +40,8 @@ export function ThemedToaster() {
                     : {
                         fill: "#FFFFFF",
                         styles: {
-                            title: "text-[#3E2723]!",
-                            description: "text-[#5D4037]/70!",
+                            title: "text-[#18181B]!",
+                            description: "text-[#52525B]!",
                         },
                     }
             }

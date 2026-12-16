@@ -1,6 +1,6 @@
 # Design — Fotografía Caja
 
-Mundo visual tomado del logo de Photographic Chaguí (negro + oro metálico) y de su sitio (Playfair Display + Work Sans). Superficie de tipo **Operate**: la marca vive en detalles precisos, no en decoración.
+Neutro (grises y blanco) con tipografía Poppins, por pedido del dueño. El oro queda solo en el logo. Todo cumple WCAG 2.1 AA. Superficie de tipo **Operate**: la marca vive en detalles precisos, no en decoración.
 
 ## Escena
 
@@ -8,35 +8,33 @@ Cajeros de pie en salones y colegios, de noche o con luz de salón, mirando el t
 
 ## Color (tokens en `src/App.css`)
 
-| Token | Oscuro | Claro | Uso |
+| Token | Oscuro | Claro | Contraste |
 |---|---|---|---|
-| `background` | `#0b0a08` | `#f5f3ee` | Fondo (negro cálido del logo) |
-| `card` | `#15130f` | `#fffefb` | Paneles |
-| `foreground` | `#f2ecdf` | `#1a160f` | Texto (marfil) |
-| `muted-foreground` | `#a69d8b` | `#645b4b` | Texto secundario |
-| `primary` | `#d8ad52` | `#8c6719` | Oro: selección, foco, acción |
-| `oro` / `oro-claro` | `#e2b95e` / `#f4d995` | `#8c6719` / `#6f5114` | Texto dorado, cifras clave |
-| `exito` | `#93c98a` | `#2f7a3a` | Ganancia, cuadra, turno abierto |
-| `aviso` | `#f0a94a` | `#a85a0c` | Pendiente de subir, para revisar |
-| `destructive` | `#ec6f57` | `#b8321f` | Anular, desactivar, error |
-| `border` / `input` | `#2b261e` / `#383126` | `#ddd5c6` / `#d3cab9` | Filetes y campos |
+| `background` | `#111111` | `#f4f4f5` | |
+| `card` | `#1b1b1b` | `#ffffff` | |
+| `foreground` | `#ededed` | `#18181b` | 16:1 |
+| `muted-foreground` | `#a8a8a8` | `#52525b` | ≥ 7:1 |
+| `primary` (botón principal) | `#f5f5f5` / texto `#111` | `#18181b` / texto `#fafafa` | 17:1 |
+| `acento` (selección, íconos activos) | `#ffffff` | `#09090b` | |
+| `exito` | `#6fcf86` | `#15803d` | ≥ 5:1 |
+| `aviso` | `#f5b454` | `#b45309` | ≥ 5:1 |
+| `destructive` | `#f87171` | `#b91c1c` | ≥ 6:1 |
+| `input` (borde de campos) | `#707070` | `#82828b` | ≥ 3.4:1 (controles) |
 
-Estrategia: **restringida**. Neutros cálidos + un acento (oro). Verde/naranja/rojo solo para estados.
+Color solo para estados. Selección = borde y aro del color de texto.
 
 ## Tipografía
 
-- **Playfair Display** (`.titular`, `font-display`): títulos de página, nombres de lugar/turno, números de paquete, total del día. Itálica solo en "Caja de eventos" del login.
-- **Work Sans** (`font-sans`): todo lo demás.
-- Montos y conteos llevan `.cifra` (cifras tabulares).
-- Fuentes autoalojadas con `@fontsource-variable` para que funcionen sin señal.
+- **Poppins** 400/500/600/700, autoalojada (`@fontsource/poppins`, solo latín) para que funcione sin señal.
+- `.titular`: Poppins 700, tracking -0.02em. Montos y conteos: `.cifra` (cifras tabulares).
 
 ## Componentes y materiales
 
-- **`.btn-oro`**: el metal del logo (degradado claro→oro→bronce con brillo interno). Solo la acción principal de cada pantalla (Registrar venta, Entrar, Crear, Ver como).
-- **Selección** (paquete, método de pago, rol): borde y aro interno dorado + fondo `primary/12`. Sin bordes laterales gruesos.
-- **`.filete`**: línea dorada que se desvanece en los extremos, como el aro del logo. Separador de marca, con moderación.
+- **`.btn-primario`**: sólido, color `primary`. Solo la acción principal de cada pantalla (Registrar venta, Entrar, Crear, Ver como).
+- **Selección** (paquete, método de pago, rol): borde y aro interno `primary` + fondo `primary/12`. Sin bordes laterales gruesos.
+- **`.filete`**: línea que se desvanece en los extremos (separador del login).
 - Paneles: `rounded-2xl border bg-card`, sin vidrio ni desenfoque.
-- PIN: 6 casillas + teclado de teclas redondas con aro dorado (se llenan de oro al tocar).
+- PIN: 6 casillas + teclado de teclas redondas (se rellenan al tocar).
 - Helpers: `shared/components/app/estilos.ts` (`panelClass`, `botonPrimario`, `botonSecundario`, `campoClass`, `pildora`) y `Panel.tsx` (`Pagina`, `PageHeader`, `Vacio`, `Etiqueta`, `Dato`).
 
 ## Movimiento

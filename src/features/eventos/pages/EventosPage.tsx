@@ -139,7 +139,7 @@ function TarjetaEvento({ evento, mostrarLugar }: { evento: EventoConTurnos; most
             className={cn(
               "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold",
               t.estado === "abierto"
-                ? "bg-primary/15 text-oro"
+                ? "bg-primary/15 text-acento"
                 : "bg-secondary text-muted-foreground",
             )}
           >
@@ -171,14 +171,14 @@ function TarjetaEvento({ evento, mostrarLugar }: { evento: EventoConTurnos; most
             className="flex min-w-[12rem] flex-1 gap-2"
           >
             <input value={nombreTurno} onChange={(e) => setNombreTurno(e.target.value)} placeholder="Otro turno…" className={cn(campoClass, "py-1.5 text-sm")} />
-            <button type="submit" disabled={!nombreTurno.trim() || crearTurno.isPending} className="btn-oro rounded-xl px-3 text-sm font-semibold">
+            <button type="submit" disabled={!nombreTurno.trim() || crearTurno.isPending} className="btn-primario rounded-xl px-3 text-sm font-semibold">
               Abrir
             </button>
           </form>
         </div>
       )}
       {abiertos > 0 && (
-        <Link to="/app/corte" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-oro">
+        <Link to="/app/corte" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-acento">
           <Printer className="size-4" /> Los turnos se cierran en Corte de papel
         </Link>
       )}

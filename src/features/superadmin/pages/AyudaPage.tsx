@@ -19,7 +19,7 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 function Pasos({ children }: { children: ReactNode }) {
-  return <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-oro">{children}</ol>
+  return <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-acento">{children}</ol>
 }
 
 export default function AyudaPage() {
@@ -57,7 +57,7 @@ export default function AyudaPage() {
                 type="button"
                 onClick={copiarSQL}
                 aria-label="Copiar SQL"
-                className="absolute right-2 top-2 rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-oro"
+                className="absolute right-2 top-2 rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-acento"
               >
                 <Copy className="size-4" />
               </button>

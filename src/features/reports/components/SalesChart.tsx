@@ -25,13 +25,13 @@ export function SalesChart({ data, titulo, isLoading }: SalesChartProps) {
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
     : theme === "dark"
 
-  const incomeColor  = isDark ? "#D8AD52" : "#8C6719"
-  const expenseColor = isDark ? "#EC6F57" : "#B8321F"
-  const gridColor    = isDark ? "rgba(242,236,223,0.07)" : "rgba(26,22,15,0.08)"
-  const tickColor    = isDark ? "rgba(242,236,223,0.55)" : "rgba(26,22,15,0.55)"
-  const tooltipBg    = isDark ? "rgba(27,24,19,0.97)" : "rgba(255,254,251,0.98)"
-  const tooltipBorder = isDark ? "rgba(216,173,82,0.3)" : "rgba(140,103,25,0.25)"
-  const tooltipText  = isDark ? "#F2ECDF" : "#1A160F"
+  const incomeColor  = isDark ? "#6FCF86" : "#15803D"
+  const expenseColor = isDark ? "#F87171" : "#B91C1C"
+  const gridColor    = isDark ? "rgba(237,237,237,0.08)" : "rgba(24,24,27,0.08)"
+  const tickColor    = isDark ? "#A8A8A8" : "#52525B"
+  const tooltipBg    = isDark ? "rgba(34,34,34,0.97)" : "rgba(255,255,255,0.98)"
+  const tooltipBorder = isDark ? "#2E2E2E" : "#E4E4E7"
+  const tooltipText  = isDark ? "#EDEDED" : "#18181B"
 
   if (isLoading) {
     return (

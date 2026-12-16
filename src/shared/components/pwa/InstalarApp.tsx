@@ -50,7 +50,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
           <button
             type="button"
             onClick={() => void instalarApp()}
-            className="btn-oro mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            className="btn-primario mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
           >
             <Download className="size-4" /> Instalar app
           </button>
@@ -59,17 +59,17 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
         <ol className="mt-2 space-y-1.5 text-sm opacity-90">
           {!esSafariIOS() && <li>1. Abrí esta página en <b>Safari</b></li>}
           <li className="flex items-center gap-1.5">
-            {esSafariIOS() ? "1." : "2."} Tocá <Share className="inline size-4 text-oro" /> <b>Compartir</b>
+            {esSafariIOS() ? "1." : "2."} Tocá <Share className="inline size-4 text-acento" /> <b>Compartir</b>
           </li>
           <li className="flex items-center gap-1.5">
-            {esSafariIOS() ? "2." : "3."} Elegí <PlusSquare className="inline size-4 text-oro" /> <b>Agregar a pantalla de inicio</b>
+            {esSafariIOS() ? "2." : "3."} Elegí <PlusSquare className="inline size-4 text-acento" /> <b>Agregar a pantalla de inicio</b>
           </li>
         </ol>
       ) : (
         <ol className="mt-2 space-y-1.5 text-sm opacity-90">
           <li>1. Abrí esta página en <b>Chrome</b></li>
           <li className="flex items-center gap-1.5">
-            2. Tocá el menú <EllipsisVertical className="inline size-4 text-oro" /> arriba a la derecha
+            2. Tocá el menú <EllipsisVertical className="inline size-4 text-acento" /> arriba a la derecha
           </li>
           <li>
             3. Elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>

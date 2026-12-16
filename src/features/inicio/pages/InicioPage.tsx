@@ -87,7 +87,7 @@ export default function InicioPage() {
         <div className={cn(panelClass, "h-36 animate-pulse")} />
       ) : turnos.length === 0 ? (
         <Vacio icono={<CalendarDays className="size-6" />} titulo="No hay turnos abiertos" texto="Creá un evento y abrí un turno para vender.">
-          <Link to="/app/eventos" className="btn-oro mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+          <Link to="/app/eventos" className="btn-primario mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
             Ir a eventos
           </Link>
         </Vacio>
@@ -125,7 +125,7 @@ export default function InicioPage() {
             to={url}
             className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary/50"
           >
-            <Icono className="size-4 text-oro" />
+            <Icono className="size-4 text-acento" />
             {texto}
           </Link>
         ))}

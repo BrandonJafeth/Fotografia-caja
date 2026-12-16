@@ -36,7 +36,7 @@ export function ConfirmModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[400px] rounded-2xl border border-border bg-popover p-6 shadow-2xl">
                 <DialogHeader className="flex flex-col items-center gap-4 text-center">
-                    <div className={`flex size-14 items-center justify-center rounded-full ring-1 ${variant === 'destructive' ? 'bg-destructive/10 text-destructive ring-destructive/40' : 'bg-primary/10 text-oro ring-primary/40'}`}>
+                    <div className={`flex size-14 items-center justify-center rounded-full ring-1 ${variant === 'destructive' ? 'bg-destructive/10 text-destructive ring-destructive/40' : 'bg-primary/10 text-acento ring-primary/40'}`}>
                         <AlertTriangle className="size-7" />
                     </div>
                     <div className="space-y-2">
@@ -57,7 +57,7 @@ export function ConfirmModal({
                         disabled={isLoading}
                         className={`flex-1 rounded-xl h-11 font-semibold transition-all ${
                             variant !== "destructive"
-                                ? "btn-oro"
+                                ? "btn-primario"
                                 : "bg-destructive text-white hover:brightness-110"
                         }`}
                     >

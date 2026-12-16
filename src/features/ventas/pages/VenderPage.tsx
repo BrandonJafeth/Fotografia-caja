@@ -90,7 +90,7 @@ export default function VenderPage() {
           texto={perfil.rol === "cajero" ? "Pedile al encargado que abra el turno del evento." : "Creá un evento y un turno para empezar a vender."}
         >
           {perfil.rol !== "cajero" && (
-            <Link to="/app/eventos" className="btn-oro mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+            <Link to="/app/eventos" className="btn-primario mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
               Ir a eventos
             </Link>
           )}
@@ -156,7 +156,7 @@ export default function VenderPage() {
           <button
             type="button"
             onClick={() => setCambiando(true)}
-            className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-oro"
+            className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-acento"
           >
             <ArrowLeftRight className="size-4" /> Cambiar
           </button>
@@ -177,7 +177,7 @@ export default function VenderPage() {
                 activo ? "border-primary bg-primary/12 ring-1 ring-inset ring-primary" : "border-border bg-card hover:border-primary/40",
               )}
             >
-              <span className={cn("titular cifra text-4xl leading-none", activo ? "text-oro" : "text-foreground")}>{p.cantidad}</span>
+              <span className={cn("titular cifra text-4xl leading-none", activo ? "text-acento" : "text-foreground")}>{p.cantidad}</span>
               <span className="mt-1 text-xs font-medium text-muted-foreground">{p.cantidad === 1 ? "foto" : "fotos"}</span>
               <span className="cifra mt-1.5 text-sm font-semibold text-foreground">{fmtCRC(p.precio)}</span>
             </button>
@@ -238,7 +238,7 @@ export default function VenderPage() {
             className={cn(
               "flex items-center justify-center gap-2 rounded-2xl border py-4 text-base font-semibold transition active:scale-95",
               metodo === valor
-                ? "border-primary bg-primary/12 text-oro ring-1 ring-inset ring-primary"
+                ? "border-primary bg-primary/12 text-acento ring-1 ring-inset ring-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground",
             )}
           >
@@ -252,7 +252,7 @@ export default function VenderPage() {
         type="button"
         onClick={registrar}
         disabled={!precio || registrando}
-        className="btn-oro flex w-full flex-col items-center justify-center rounded-2xl px-4 py-5"
+        className="btn-primario flex w-full flex-col items-center justify-center rounded-2xl px-4 py-5"
       >
         <span className="text-sm font-semibold uppercase tracking-[0.18em] opacity-75">Registrar venta</span>
         <span className="cifra mt-0.5 text-4xl font-bold">{precio !== null ? fmtCRC(precio) : "—"}</span>

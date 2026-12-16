@@ -1,6 +1,7 @@
-@import "@fontsource-variable/work-sans/wght.css";
-@import "@fontsource-variable/playfair-display/wght.css";
-@import "@fontsource-variable/playfair-display/wght-italic.css";
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/poppins/latin-700.css";
 /* Ensure WebView / Capacitor respects system font scaling */
 html {
   -webkit-text-size-adjust: 100%;

@@ -3,7 +3,7 @@ import { cn } from "@/shared/utils"
 export const panelClass = "rounded-2xl border border-border bg-card"
 
 export const botonPrimario =
-  "btn-oro inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
+  "btn-primario inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
 
 export const botonSecundario =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
@@ -16,10 +16,10 @@ export const pildora = (activo: boolean) =>
   cn(
     "rounded-lg px-4 py-2 text-sm font-semibold transition",
     activo
-      ? "bg-primary/15 text-oro ring-1 ring-inset ring-primary/60"
+      ? "bg-primary/15 text-acento ring-1 ring-inset ring-primary/60"
       : "text-muted-foreground hover:text-foreground",
   )
 
 export const textoVerde = "text-exito"
 export const textoNaranja = "text-aviso"
-export const textoOro = "text-oro"
+export const textoAcento = "text-acento"

@@ -108,7 +108,7 @@ function FilaPaquete({ paquete }: { paquete: Paquete }) {
       <input aria-label="Precio" inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "py-2")} />
       <div className="flex gap-1">
         {cambiado ? (
-          <button type="button" onClick={() => guardarCambios()} disabled={guardar.isPending} className="btn-oro rounded-xl px-3 py-2 text-xs font-semibold">
+          <button type="button" onClick={() => guardarCambios()} disabled={guardar.isPending} className="btn-primario rounded-xl px-3 py-2 text-xs font-semibold">
             Guardar
           </button>
         ) : (
@@ -175,7 +175,7 @@ function Paquetes({ lugar }: { lugar: Lugar }) {
         <form onSubmit={agregar} className="grid grid-cols-[5rem_1fr_auto] items-center gap-2 border-t border-border px-3 py-2">
           <input aria-label="Cantidad nueva" placeholder="Fotos" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "px-2 py-2 text-center")} />
           <input aria-label="Precio nuevo" placeholder="Precio" inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "py-2")} />
-          <button type="submit" disabled={guardar.isPending || !cantidad || !precio} className="btn-oro flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
+          <button type="submit" disabled={guardar.isPending || !cantidad || !precio} className="btn-primario flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
             <Plus className="size-3.5" /> Agregar
           </button>
         </form>

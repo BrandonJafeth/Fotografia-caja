@@ -46,7 +46,7 @@ export function ResultadoAcceso({ acceso, onCerrar }: { acceso: AccesoCreado; on
           <span
             key={i}
             aria-hidden
-            className="cifra flex h-14 w-11 items-center justify-center rounded-xl border border-primary/50 bg-background text-3xl font-semibold text-oro"
+            className="cifra flex h-14 w-11 items-center justify-center rounded-xl border border-primary/50 bg-background text-3xl font-semibold text-acento"
           >
             {d}
           </span>

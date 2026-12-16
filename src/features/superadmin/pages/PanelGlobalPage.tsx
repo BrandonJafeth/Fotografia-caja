@@ -88,7 +88,7 @@ export default function PanelGlobalPage() {
             <span className="cifra font-semibold text-foreground">{turnos.length}</span> {turnos.length === 1 ? "turno abierto" : "turnos abiertos"}
           </p>
         </div>
-        <p className="titular cifra mt-1 text-4xl text-oro">{fmtCRC(totalHoy.total)}</p>
+        <p className="titular cifra mt-1 text-4xl text-acento">{fmtCRC(totalHoy.total)}</p>
         <div className="filete my-3" />
         <p className="text-sm text-muted-foreground">
           Efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(totalHoy.efectivo)}</span>

@@ -47,12 +47,21 @@ Deno.serve(async (req) => {
   const { data: quien, error: errQuien } = await admin.auth.getUser(token);
   if (errQuien || !quien?.user) return json({ error: "Sesión inválida" }, 401);
 
-  const { data: creador } = await admin
+  const { data: creador, error: errCreador } = await admin
     .from("perfiles").select("id, rol, lugar_id, activo, expira_en")
     .eq("id", quien.user.id).maybeSingle();
-  const vigente = creador && creador.activo && (!creador.expira_en || new Date(creador.expira_en) > new Date());
-  if (!vigente || (creador.rol !== "super_admin" && creador.rol !== "encargado")) {
-    return json({ error: "No tiene permiso para crear accesos" }, 403);
+  if (errCreador) {
+    console.error("crear-acceso: no se pudo leer el perfil", errCreador);
+    return json({ error: `No se pudo leer tu perfil: ${errCreador.message}` }, 500);
+  }
+  if (!creador) {
+    console.error("crear-acceso: sin perfil para", quien.user.id, quien.user.email);
+    return json({ error: "Tu usuario no tiene perfil en la tabla perfiles" }, 403);
+  }
+  const vigente = creador.activo && (!creador.expira_en || new Date(creador.expira_en) > new Date());
+  if (!vigente) return json({ error: "Tu acceso está desactivado o vencido" }, 403);
+  if (creador.rol !== "super_admin" && creador.rol !== "encargado") {
+    return json({ error: "Solo el super admin y los encargados crean accesos" }, 403);
   }
 
   // 2) Datos del acceso

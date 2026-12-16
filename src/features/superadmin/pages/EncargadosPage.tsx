@@ -103,7 +103,7 @@ export default function EncargadosPage() {
                       setCreado(null)
                       setCreandoEn(l.id)
                     }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-oro transition hover:border-primary/60"
+                    className="flex shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-acento transition hover:border-primary/60"
                   >
                     <UserPlus className="size-4" /> Agregar
                   </button>
@@ -114,7 +114,7 @@ export default function EncargadosPage() {
                 <ul className="mt-3 divide-y divide-border border-t border-border">
                   {encs.map((p) => (
                     <li key={p.id} className={cn("flex items-center gap-3 py-2.5", !p.activo && "opacity-55")}>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 text-sm font-semibold text-oro">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 text-sm font-semibold text-acento">
                         {p.nombre.trim().charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">

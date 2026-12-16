@@ -14,7 +14,7 @@ export function SelectorLugar() {
   if (!esSuper) {
     return lugarPropio ? (
       <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-foreground/85">
-        <MapPin className="size-4 shrink-0 text-oro" />
+        <MapPin className="size-4 shrink-0 text-acento" />
         <span className="truncate">{lugarPropio.nombre}</span>
       </span>
     ) : null
@@ -22,7 +22,7 @@ export function SelectorLugar() {
 
   return (
     <label className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5">
-      <MapPin className="size-4 shrink-0 text-oro" />
+      <MapPin className="size-4 shrink-0 text-acento" />
       <span className="sr-only">Lugar</span>
       <select
         value={seleccionado ?? ""}

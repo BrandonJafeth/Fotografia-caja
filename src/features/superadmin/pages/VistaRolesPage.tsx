@@ -52,7 +52,7 @@ export default function VistaRolesPage() {
                 const Icono = ICONOS[s]
                 return (
                   <li key={s} className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm text-foreground/85">
-                    <Icono className="size-3.5 text-oro" />
+                    <Icono className="size-3.5 text-acento" />
                     {SECCIONES[s].titulo}
                   </li>
                 )

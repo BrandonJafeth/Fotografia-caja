@@ -70,12 +70,12 @@ export function AppSidebar() {
                       className={[
                         "h-11 gap-3 rounded-lg text-[15px] transition-colors",
                         active
-                          ? "bg-primary/12 font-semibold text-oro hover:bg-primary/15 hover:text-oro data-[active=true]:bg-primary/12 data-[active=true]:text-oro"
+                          ? "bg-primary/12 font-semibold text-acento hover:bg-primary/15 hover:text-acento data-[active=true]:bg-primary/12 data-[active=true]:text-acento"
                           : "text-foreground/80 hover:bg-sidebar-accent hover:text-foreground",
                       ].join(" ")}
                     >
                       <Link to={path} onClick={() => setOpenMobile(false)}>
-                        <Icono className={active ? "size-5 text-oro" : "size-5 text-muted-foreground"} />
+                        <Icono className={active ? "size-5 text-acento" : "size-5 text-muted-foreground"} />
                         <span>{titulo}</span>
                       </Link>
                     </SidebarMenuButton>
