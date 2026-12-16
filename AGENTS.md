@@ -1,7 +1,7 @@
 # AGENTS.md — Fotografía Caja
 
 App de Photographic Chaguí para vender fotos impresas en eventos. React 19 + Vite + TypeScript + Supabase,
-PWA offline-first para iPhone y navegador. La guía detallada para agentes está en `CLAUDE.md`; esto es el resumen.
+PWA offline-first para iPhone, Android y navegador. La guía detallada para agentes está en `CLAUDE.md`; esto es el resumen.
 
 ## Antes de entregar
 
@@ -26,4 +26,4 @@ Las tres tienen que pasar.
 
 ## Roles
 
-`cajero` (Vender, Mis ventas) · `impresor` (Corte) · `encargado` (todo su lugar menos precios) · `super_admin` (todo, todos los lugares).
+`cajero` (Vender, Mis ventas) · `impresor` (Corte) · `encargado` (todo su lugar menos precios) · `super_admin` (todo, todos los lugares; además Panel global, Encargados, Ver como cada rol y Cómo entrar).

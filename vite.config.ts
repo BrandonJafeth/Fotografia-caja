@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["favicon.ico", "logo.svg", "apple-touch-icon-180x180.png"],
+      includeAssets: ["favicon.ico", "apple-touch-icon-180x180.png", "marca/*"],
       manifest: {
         name: "Fotografía Caja — Photographic Chaguí",
         short_name: "Foto Caja",
@@ -22,8 +22,8 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         orientation: "portrait",
-        theme_color: "#3F521F",
-        background_color: "#1f2a14",
+        theme_color: "#0B0A08",
+        background_color: "#0B0A08",
         icons: [
           { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
           { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
@@ -33,7 +33,9 @@ export default defineConfig({
       },
       workbox: {
         // App shell completo en caché para abrir sin señal
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2}"],
+        // Solo letras latinas de las fuentes; las demás no se usan
+        globIgnores: ["**/*-cyrillic*", "**/*-vietnamese*", "**/*-greek*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

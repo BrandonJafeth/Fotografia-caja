@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Guía para Claude Code en este repo: **Fotografía Caja** (Photographic Chaguí), venta de fotos impresas en eventos.
-Web + PWA para iPhone, offline-first. No hay build nativo de iOS (no hay Mac).
+Web + PWA para iPhone y Android, offline-first. No hay build nativo de iOS (no hay Mac).
 
 ## Commands
 
@@ -32,6 +32,7 @@ src/
 │   ├── reports/         # reporte_eventos + gráficos + texto para WhatsApp
 │   ├── accesos/         # crear-acceso (Edge Function) + desactivar perfiles
 │   ├── lugares/         # Lugares, paquetes y precios (super admin)
+│   ├── superadmin/      # Panel global, Encargados, Ver como cada rol, Cómo entrar
 │   └── inicio/
 ├── shared/
 │   ├── offline/         # outbox.ts (cola pura), outboxApp.ts (IndexedDB + store UI), sync.ts, clasificarError.ts
@@ -65,7 +66,7 @@ Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `
 ## UI
 
 Tailwind v4 (`@tailwindcss/vite`), shadcn/ui en `shared/components/ui`, helpers en `shared/components/app` (Panel, Pagina, estilos).
-Verde `#6FA36A`/`#A7D878`, naranja `#E9A03B`/`#F0A94A`, botón primario `#5B732E`. Mobile-first, tema claro/oscuro.
+Negro + oro del logo (ver `DESIGN.md`): usar tokens (`bg-card`, `text-oro`, `text-exito`, `text-aviso`, `text-destructive`, `btn-oro`), nunca hex sueltos. Títulos `.titular` (Playfair), montos `.cifra`. Mobile-first, oscuro por defecto.
 Toasts con `sileo`. Alias `@` → `src/`.
 
 ## Env

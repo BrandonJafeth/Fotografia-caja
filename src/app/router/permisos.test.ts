@@ -5,6 +5,7 @@ import {
   ORDEN_MENU,
   puedeEntrar,
   resolverAcceso,
+  rolEfectivo,
   rutaInicial,
   SECCIONES,
   seccionesDe,
@@ -15,7 +16,21 @@ const esperado: Record<Rol, Seccion[]> = {
   cajero: ["vender", "mis-ventas"],
   impresor: ["corte"],
   encargado: ["inicio", "vender", "corte", "ventas", "eventos", "gastos", "reportes", "accesos"],
-  super_admin: ["inicio", "vender", "corte", "ventas", "eventos", "gastos", "reportes", "accesos", "lugares"],
+  super_admin: [
+    "panel",
+    "inicio",
+    "vender",
+    "corte",
+    "ventas",
+    "eventos",
+    "gastos",
+    "reportes",
+    "accesos",
+    "encargados",
+    "lugares",
+    "vista-roles",
+    "ayuda",
+  ],
 }
 
 const perfil = (rol: Rol, extra: { activo?: boolean; expira_en?: string | null } = {}) => ({
@@ -47,13 +62,37 @@ describe("guard de rutas por rol", () => {
     expect(rutaInicial("cajero")).toBe("/app/vender")
     expect(rutaInicial("impresor")).toBe("/app/corte")
     expect(rutaInicial("encargado")).toBe("/app/inicio")
-    expect(rutaInicial("super_admin")).toBe("/app/inicio")
+    expect(rutaInicial("super_admin")).toBe("/app/panel")
   })
 
   it("el cajero no ve reportes, gastos ni lugares", () => {
     for (const s of ["reportes", "gastos", "lugares", "accesos", "corte"] as Seccion[]) {
       expect(puedeEntrar("cajero", s)).toBe(false)
     }
+  })
+
+  it("solo el super admin ve el panel global, encargados y la vista por rol", () => {
+    for (const s of ["panel", "encargados", "vista-roles", "ayuda", "lugares"] as Seccion[]) {
+      expect(puedeEntrar("super_admin", s)).toBe(true)
+      expect(puedeEntrar("encargado", s)).toBe(false)
+      expect(puedeEntrar("cajero", s)).toBe(false)
+    }
+  })
+
+  it("ver como otro rol solo cambia al super admin", () => {
+    expect(rolEfectivo("super_admin", "cajero")).toBe("cajero")
+    expect(rolEfectivo("super_admin", null)).toBe("super_admin")
+    expect(rolEfectivo("encargado", "cajero")).toBe("encargado")
+    expect(rolEfectivo("cajero", "encargado")).toBe("cajero")
+  })
+
+  it("el super admin viendo como cajero queda con el menú del cajero", () => {
+    const ahora = new Date()
+    expect(resolverAcceso(perfil("super_admin"), "vender", ahora, "cajero")).toEqual({ tipo: "ok" })
+    expect(resolverAcceso(perfil("super_admin"), "panel", ahora, "cajero")).toEqual({ tipo: "redirigir", a: "/app/vender" })
+    expect(resolverAcceso(perfil("super_admin"), "corte", ahora, "impresor")).toEqual({ tipo: "ok" })
+    // un encargado no puede usar la vista para entrar a lo del super admin
+    expect(resolverAcceso(perfil("encargado"), "lugares", ahora, "cajero")).toEqual({ tipo: "redirigir", a: "/app/inicio" })
   })
 
   it("el impresor no puede vender", () => {

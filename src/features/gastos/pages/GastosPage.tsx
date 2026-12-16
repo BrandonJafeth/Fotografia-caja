@@ -68,7 +68,7 @@ export default function GastosPage() {
                 <Etiqueta htmlFor="concepto">Concepto</Etiqueta>
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {SUGERENCIAS.map((s) => (
-                    <button key={s} type="button" onClick={() => setConcepto(s)} className={cn(pildora(concepto === s), "border border-border/50 py-1.5")}>
+                    <button key={s} type="button" onClick={() => setConcepto(s)} className={cn(pildora(concepto === s), "border border-border py-1.5")}>
                       {s}
                     </button>
                   ))}
@@ -101,20 +101,20 @@ export default function GastosPage() {
           ) : gastos.length === 0 ? (
             <Vacio titulo="Sin gastos en este evento" />
           ) : (
-            <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+            <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
               {gastos.map((g) => (
                 <li key={g.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-gray-900 dark:text-white">{g.concepto}</p>
+                    <p className="truncate font-semibold text-foreground">{g.concepto}</p>
                     {g.estado !== "subido" && (
-                      <p className={cn("flex items-center gap-1 text-xs font-semibold", g.estado === "error" ? "text-red-600" : textoNaranja)}>
+                      <p className={cn("flex items-center gap-1 text-xs font-semibold", g.estado === "error" ? "text-destructive" : textoNaranja)}>
                         <Clock3 className="size-3.5" /> {g.estado === "error" ? `Con error: ${g.error ?? ""}` : "Pendiente de subir"}
                       </p>
                     )}
                   </div>
-                  <span className="font-bold tabular-nums text-gray-900 dark:text-white">{fmtCRC(g.monto)}</span>
+                  <span className="font-bold tabular-nums text-foreground">{fmtCRC(g.monto)}</span>
                   {g.estado === "subido" && (
-                    <button type="button" onClick={() => setABorrar(g)} aria-label="Borrar gasto" className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10">
+                    <button type="button" onClick={() => setABorrar(g)} aria-label="Borrar gasto" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
                       <Trash2 className="size-4" />
                     </button>
                   )}

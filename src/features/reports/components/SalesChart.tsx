@@ -25,21 +25,21 @@ export function SalesChart({ data, titulo, isLoading }: SalesChartProps) {
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
     : theme === "dark"
 
-  const incomeColor  = isDark ? "#A7D878" : "#6FA36A"
-  const expenseColor = isDark ? "#F0A94A" : "#E9A03B"
-  const gridColor    = isDark ? "rgba(245,243,236,0.08)" : "rgba(112,140,62,0.12)"
-  const tickColor    = isDark ? "rgba(245,243,236,0.45)" : "rgba(46,38,31,0.45)"
-  const tooltipBg    = isDark ? "rgba(31,27,23,0.96)" : "rgba(255,252,246,0.98)"
-  const tooltipBorder = isDark ? "rgba(245,243,236,0.12)" : "rgba(112,140,62,0.16)"
-  const tooltipText  = isDark ? "#F5F3EC" : "#2E261F"
+  const incomeColor  = isDark ? "#D8AD52" : "#8C6719"
+  const expenseColor = isDark ? "#EC6F57" : "#B8321F"
+  const gridColor    = isDark ? "rgba(242,236,223,0.07)" : "rgba(26,22,15,0.08)"
+  const tickColor    = isDark ? "rgba(242,236,223,0.55)" : "rgba(26,22,15,0.55)"
+  const tooltipBg    = isDark ? "rgba(27,24,19,0.97)" : "rgba(255,254,251,0.98)"
+  const tooltipBorder = isDark ? "rgba(216,173,82,0.3)" : "rgba(140,103,25,0.25)"
+  const tooltipText  = isDark ? "#F2ECDF" : "#1A160F"
 
   if (isLoading) {
     return (
-      <Card className="h-[260px] animate-pulse rounded-2xl border border-border/50 bg-white/60 dark:bg-white/5 backdrop-blur-md">
+      <Card className="h-[260px] animate-pulse rounded-2xl border border-border bg-card">
         <CardHeader className="py-3 px-4">
-          <div className="h-4 w-28 rounded bg-gray-200 dark:bg-white/10" />
+          <div className="h-4 w-28 rounded bg-accent" />
         </CardHeader>
-        <CardContent className="m-4 h-[160px] rounded-xl bg-gray-100 dark:bg-white/5" />
+        <CardContent className="m-4 h-[160px] rounded-xl bg-secondary" />
       </Card>
     )
   }
@@ -47,17 +47,17 @@ export function SalesChart({ data, titulo, isLoading }: SalesChartProps) {
   const hasData = data.some(d => d.income > 0 || d.expenses > 0)
 
   return (
-    <Card className="rounded-2xl border border-border/50 bg-white/60 dark:bg-white/5 backdrop-blur-md overflow-hidden">
+    <Card className="rounded-2xl border border-border bg-card overflow-hidden">
       <CardHeader className="px-4 py-3">
-        <CardTitle className="text-sm font-semibold text-gray-900 dark:text-white">
+        <CardTitle className="text-sm font-semibold text-foreground">
           {titulo}
         </CardTitle>
         <div className="flex items-center gap-4 mt-1">
-          <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-white/45">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="inline-block size-2.5 rounded-full" style={{ background: incomeColor }} />
             Ventas
           </span>
-          <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-white/45">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="inline-block size-2.5 rounded-full" style={{ background: expenseColor }} />
             Gastos y papel
           </span>
@@ -66,7 +66,7 @@ export function SalesChart({ data, titulo, isLoading }: SalesChartProps) {
 
       <CardContent className="px-0 pb-3">
         {!hasData ? (
-          <div className="flex h-[180px] items-center justify-center text-sm text-gray-400 dark:text-white/30">
+          <div className="flex h-[180px] items-center justify-center text-sm text-muted-foreground">
             Sin datos en este periodo
           </div>
         ) : (

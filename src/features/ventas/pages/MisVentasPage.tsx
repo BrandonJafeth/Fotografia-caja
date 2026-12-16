@@ -32,7 +32,7 @@ export default function MisVentasPage() {
       ) : ventas.length === 0 ? (
         <Vacio icono={<ReceiptText className="size-6" />} titulo="Todavía no hay ventas hoy" />
       ) : (
-        <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+        <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {ventas.map((v) => (
             <VentaFila key={v.id} venta={v} />
           ))}

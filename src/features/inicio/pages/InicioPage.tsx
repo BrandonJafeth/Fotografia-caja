@@ -27,30 +27,29 @@ function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarL
     <div className={cn(panelClass, "p-4")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#708C3E] dark:text-[#A7D878]">Turno en curso</p>
-          <p className="truncate text-lg font-bold text-gray-900 dark:text-white">
+          <p className="titular truncate text-xl text-foreground">
             {turno.eventos?.nombre} · {turno.nombre}
           </p>
-          {mostrarLugar && <p className="text-sm text-gray-500 dark:text-white/50">{turno.lugares?.nombre}</p>}
+          {mostrarLugar && <p className="text-sm text-muted-foreground">{turno.lugares?.nombre}</p>}
         </div>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div>
-          <p className="text-xs text-gray-500 dark:text-white/45">Ventas</p>
+          <p className="text-xs text-muted-foreground">Ventas</p>
           <p className={cn("text-lg font-bold", textoVerde)}>{fmtCRC(totales.total)}</p>
-          <p className="text-xs text-gray-500 dark:text-white/45">{totales.ventas} ventas</p>
+          <p className="text-xs text-muted-foreground">{totales.ventas} ventas</p>
         </div>
         <div>
-          <p className="text-xs text-gray-500 dark:text-white/45">Fotos</p>
-          <p className="text-lg font-bold text-gray-900 dark:text-white">{totales.fotos}</p>
+          <p className="text-xs text-muted-foreground">Fotos</p>
+          <p className="text-lg font-bold text-foreground">{totales.fotos}</p>
           {totales.pendientes > 0 && <p className={cn("text-xs", textoNaranja)}>{totales.pendientes} por subir</p>}
         </div>
         <div>
-          <p className="text-xs text-gray-500 dark:text-white/45">Papel disponible</p>
-          <p className={cn("text-lg font-bold", disponible !== null && disponible < 20 ? textoNaranja : "text-gray-900 dark:text-white")}>
+          <p className="text-xs text-muted-foreground">Papel disponible</p>
+          <p className={cn("text-lg font-bold", disponible !== null && disponible < 20 ? textoNaranja : "text-foreground")}>
             {disponible ?? "—"}
           </p>
-          {disponible === null && <p className="text-xs text-gray-500 dark:text-white/45">falta papel inicial</p>}
+          {disponible === null && <p className="text-xs text-muted-foreground">falta papel inicial</p>}
         </div>
       </div>
     </div>
@@ -88,7 +87,7 @@ export default function InicioPage() {
         <div className={cn(panelClass, "h-36 animate-pulse")} />
       ) : turnos.length === 0 ? (
         <Vacio icono={<CalendarDays className="size-6" />} titulo="No hay turnos abiertos" texto="Creá un evento y abrí un turno para vender.">
-          <Link to="/app/eventos" className="mt-2 rounded-2xl bg-[#5B732E] px-4 py-2.5 text-sm font-semibold text-white">
+          <Link to="/app/eventos" className="btn-oro mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
             Ir a eventos
           </Link>
         </Vacio>
@@ -97,20 +96,20 @@ export default function InicioPage() {
       )}
 
       {abiertos.length > 0 && (
-        <div className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+        <div className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {abiertos.map((e) => {
             const r = ganancias.get(e.id)
             return (
               <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-gray-900 dark:text-white">{e.nombre}</p>
-                  <p className="text-xs text-gray-500 dark:text-white/50">
+                  <p className="truncate font-semibold text-foreground">{e.nombre}</p>
+                  <p className="text-xs text-muted-foreground">
                     {fmtFecha(e.fecha)}
                     {!lugarActivo && e.lugares ? ` · ${e.lugares.nombre}` : ""} · {r ? `${r.fotos} fotos, gastos ${fmtCRC(r.gastos + r.costo_papel)}` : "sin datos"}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-xs text-gray-500 dark:text-white/45">Ganancia</p>
+                  <p className="text-xs text-muted-foreground">Ganancia</p>
                   <p className={cn("font-bold", (r?.ganancia ?? 0) >= 0 ? textoVerde : textoNaranja)}>{fmtCRC(r?.ganancia ?? 0)}</p>
                 </div>
               </div>
@@ -119,14 +118,18 @@ export default function InicioPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <nav aria-label="Atajos" className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0">
         {ACCESOS.map(([url, texto, Icono]) => (
-          <Link key={url} to={url} className={cn(panelClass, "group flex flex-col items-center gap-1.5 py-4 transition hover:bg-white/80 dark:hover:bg-white/10")}>
-            <Icono className="size-7 text-gray-400 transition-transform group-hover:scale-110 dark:text-white/50" />
-            <span className="text-sm font-bold text-gray-900 dark:text-white">{texto}</span>
+          <Link
+            key={url}
+            to={url}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary/50"
+          >
+            <Icono className="size-4 text-oro" />
+            {texto}
           </Link>
         ))}
-      </div>
+      </nav>
 
       <EstadoSync />
     </Pagina>

@@ -13,21 +13,21 @@ export function SelectorLugar() {
 
   if (!esSuper) {
     return lugarPropio ? (
-      <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-gray-700 dark:text-white/80">
-        <MapPin className="size-4 shrink-0 text-[#708C3E] dark:text-[#A7D878]" />
+      <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-foreground/85">
+        <MapPin className="size-4 shrink-0 text-oro" />
         <span className="truncate">{lugarPropio.nombre}</span>
       </span>
     ) : null
   }
 
   return (
-    <label className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border/60 bg-white/70 px-2.5 py-1.5 dark:bg-white/5">
-      <MapPin className="size-4 shrink-0 text-[#708C3E] dark:text-[#A7D878]" />
+    <label className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5">
+      <MapPin className="size-4 shrink-0 text-oro" />
       <span className="sr-only">Lugar</span>
       <select
         value={seleccionado ?? ""}
         onChange={(e) => setSeleccionado(e.target.value || null)}
-        className="min-w-0 max-w-[9.5rem] truncate bg-transparent text-sm font-semibold text-gray-800 outline-none dark:text-white sm:max-w-[14rem]"
+        className="min-w-0 max-w-[9.5rem] truncate bg-transparent text-sm font-semibold text-foreground outline-none sm:max-w-[14rem]"
       >
         <option value="">Todos los lugares</option>
         {lugares.map((l) => (

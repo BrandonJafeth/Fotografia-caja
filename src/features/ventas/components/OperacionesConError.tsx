@@ -35,24 +35,24 @@ export function OperacionesConError() {
   }
 
   return (
-    <div className="rounded-2xl border border-red-300/60 bg-red-50/80 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-      <p className="flex items-center gap-2 font-bold text-red-700 dark:text-red-300">
+    <div className="rounded-2xl border border-destructive/50 bg-destructive/10 p-4">
+      <p className="flex items-center gap-2 font-bold text-destructive">
         <AlertTriangle className="size-5" /> {errores.length} {errores.length === 1 ? "operación" : "operaciones"} con error en este teléfono
       </p>
-      <p className="mt-1 text-xs text-red-700/80 dark:text-red-300/80">
+      <p className="mt-1 text-xs text-destructive/85">
         El servidor no las aceptó. Revisá el motivo; “Reintentar” las vuelve a mandar a tu nombre.
       </p>
       <ul className="mt-3 space-y-2">
         {errores.map((op) => (
-          <li key={op.id} className="rounded-xl bg-white/80 p-3 text-sm dark:bg-black/20">
-            <p className="font-semibold text-gray-900 dark:text-white">{describir(op)}</p>
-            <p className="text-xs text-gray-500 dark:text-white/50">{fmtFechaHora(op.creada_en)}</p>
-            <p className="mt-1 text-xs text-red-600 dark:text-red-400">{op.error}</p>
+          <li key={op.id} className="rounded-xl bg-card p-3 text-sm">
+            <p className="font-semibold text-foreground">{describir(op)}</p>
+            <p className="text-xs text-muted-foreground">{fmtFechaHora(op.creada_en)}</p>
+            <p className="mt-1 text-xs text-destructive">{op.error}</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-[#708C3E]/15 px-3 py-1.5 text-xs font-semibold text-[#5B732E] dark:text-[#A7D878]">
+              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-semibold text-oro">
                 <RotateCcw className="size-3.5" /> Reintentar
               </button>
-              <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
+              <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-destructive">
                 <Trash2 className="size-3.5" /> Descartar
               </button>
             </div>

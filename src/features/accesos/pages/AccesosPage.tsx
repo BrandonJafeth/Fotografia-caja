@@ -1,72 +1,19 @@
 import { useState, type FormEvent } from "react"
-import { Copy, KeyRound, Loader2, MessageCircle, UserPlus, UserX } from "lucide-react"
+import { KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass, pildora } from "@/shared/components/app/estilos"
+import { botonPrimario, campoClass, panelClass, pildora } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { NOMBRE_ROL } from "@/shared/components/layout/menu"
-import { APP_NOMBRE } from "@/shared/constants/marca"
 import { mensajeError } from "@/shared/lib/formato"
 import type { Perfil } from "@/shared/types/database.types"
 import { cn } from "@/shared/utils"
 import { useCambiarActivo, useCrearAcceso, usePerfiles } from "../hooks/useAccesos"
 import type { AccesoCreado, NuevoAcceso } from "../services/accesos.service"
-
-const fmtVence = (iso: string) =>
-  new Date(iso).toLocaleString("es-CR", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
-
-function vencido(p: Perfil) {
-  return !!p.expira_en && new Date(p.expira_en).getTime() <= Date.now()
-}
-
-function textoAcceso(a: AccesoCreado) {
-  const url = window.location.origin
-  return [
-    `*${APP_NOMBRE}*`,
-    `Rol: ${NOMBRE_ROL[a.rol]}`,
-    `Usuario: ${a.usuario}`,
-    `PIN: ${a.pin}`,
-    a.expira_en ? `Vence: ${fmtVence(a.expira_en)}` : "",
-    `Entrar: ${url}`,
-  ]
-    .filter(Boolean)
-    .join("\n")
-}
-
-function ResultadoAcceso({ acceso, onCerrar }: { acceso: AccesoCreado; onCerrar: () => void }) {
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(`Usuario: ${acceso.usuario}\nPIN: ${acceso.pin}`)
-      sileo.success({ title: "Copiado", duration: 1200 })
-    } catch {
-      sileo.error({ title: "No se pudo copiar" })
-    }
-  }
-  return (
-    <div className="rounded-3xl border-2 border-[#708C3E] bg-[#708C3E]/10 p-5 text-center dark:border-[#A7D878] dark:bg-[#A7D878]/10">
-      <p className="text-sm font-semibold text-gray-600 dark:text-white/60">Acceso creado · {NOMBRE_ROL[acceso.rol]}</p>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-white/50">Usuario</p>
-      <p className="select-all text-3xl font-bold text-gray-900 dark:text-white">{acceso.usuario}</p>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-white/50">PIN</p>
-      <p className="select-all text-5xl font-bold tracking-[0.2em] tabular-nums text-gray-900 dark:text-white">{acceso.pin}</p>
-      {acceso.expira_en && <p className="mt-3 text-sm text-gray-600 dark:text-white/60">Vence {fmtVence(acceso.expira_en)}</p>}
-      <p className="mt-1 text-xs text-gray-500 dark:text-white/45">El PIN no se vuelve a mostrar. Copialo o compartilo ahora.</p>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" className={botonSecundario} onClick={copiar}>
-          <Copy className="size-4" /> Copiar
-        </button>
-        <a className={botonPrimario} href={`https://wa.me/?text=${encodeURIComponent(textoAcceso(acceso))}`} target="_blank" rel="noopener noreferrer">
-          <MessageCircle className="size-4" /> WhatsApp
-        </a>
-      </div>
-      <button type="button" onClick={onCerrar} className="mt-3 text-sm font-semibold text-gray-500 underline dark:text-white/50">
-        Listo
-      </button>
-    </div>
-  )
-}
+import { ResultadoAcceso } from "../components/ResultadoAcceso"
+import { fmtVence, vencido } from "../utils"
 
 function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) {
   const rol = useSesionStore((s) => s.perfil!.rol)
@@ -102,14 +49,14 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
   return (
     <Panel>
       <form onSubmit={enviar} className="grid gap-3">
-        <p className="font-bold text-gray-900 dark:text-white">Nuevo acceso</p>
+        <p className="titular text-lg text-foreground">Nuevo acceso</p>
         <div>
           <Etiqueta htmlFor="ac-nombre">Nombre</Etiqueta>
           <input id="ac-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="ej. María Pérez" className={campoClass} required />
         </div>
         <div>
           <Etiqueta>Rol</Etiqueta>
-          <div className="flex gap-1 rounded-2xl bg-gray-100/60 p-1 dark:bg-white/5">
+          <div className="flex gap-1 rounded-xl border border-border bg-background p-1">
             {roles.map((r) => (
               <button key={r} type="button" onClick={() => setRolNuevo(r)} className={cn(pildora(rolNuevo === r), "flex-1")}>
                 {NOMBRE_ROL[r]}
@@ -140,7 +87,7 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
             )}
           </div>
         )}
-        <p className="text-xs text-gray-500 dark:text-white/45">
+        <p className="text-xs text-muted-foreground">
           {rolNuevo === "encargado" ? "El encargado no vence." : `Vence en ${esSuper ? Number(horas) || 16 : 16} horas.`} Se genera un usuario y un PIN de 6 dígitos.
         </p>
         <button type="submit" className={botonPrimario} disabled={crear.isPending || !nombre.trim() || (esSuper && !lugarFinal)}>
@@ -172,17 +119,17 @@ export default function AccesosPage() {
       ) : perfiles.length === 0 ? (
         <Vacio icono={<KeyRound className="size-6" />} titulo="Sin accesos creados" />
       ) : (
-        <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+        <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {perfiles.map((p) => {
             const vencio = vencido(p)
             const inactivo = !p.activo || vencio
             return (
               <li key={p.id} className={cn("flex items-center gap-3 px-4 py-3", inactivo && "opacity-60")}>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-gray-900 dark:text-white">
-                    {p.nombre} <span className="font-normal text-gray-500 dark:text-white/50">· {NOMBRE_ROL[p.rol]}</span>
+                  <p className="truncate font-semibold text-foreground">
+                    {p.nombre} <span className="font-normal text-muted-foreground">· {NOMBRE_ROL[p.rol]}</span>
                   </p>
-                  <p className="truncate text-xs text-gray-500 dark:text-white/50">
+                  <p className="truncate text-xs text-muted-foreground">
                     {p.usuario}
                     {!lugarActivo && p.lugar_id ? ` · ${nombreLugar(p.lugar_id)}` : ""}
                     {" · "}
@@ -193,7 +140,7 @@ export default function AccesosPage() {
                   <button
                     type="button"
                     onClick={() => setDesactivar(p)}
-                    className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
                   >
                     <UserX className="size-4" /> Desactivar
                   </button>

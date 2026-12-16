@@ -1,5 +1,9 @@
 import {
   Banknote,
+  BookOpen,
+  Eye,
+  Gauge,
+  UserCog,
   CalendarDays,
   KeyRound,
   LayoutDashboard,
@@ -24,6 +28,10 @@ export const ICONOS: Record<Seccion, LucideIcon> = {
   reportes: TrendingUp,
   accesos: KeyRound,
   lugares: MapPin,
+  panel: Gauge,
+  encargados: UserCog,
+  "vista-roles": Eye,
+  ayuda: BookOpen,
 }
 
 export const NOMBRE_ROL = {

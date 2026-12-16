@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useNavigate } from "react-router-dom"
-import { CloudOff, LogOut } from "lucide-react"
+import { CloudOff, Eye, LogOut } from "lucide-react"
 import { sileo } from "sileo"
 import { SidebarProvider, SidebarTrigger } from "@/shared/components/ui/sidebar"
 import {
@@ -14,7 +14,7 @@ import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { cerrarSesion } from "@/features/auth/services/auth.service"
 import { outbox, useOutboxStore } from "@/shared/offline/outboxApp"
 import { useNetwork } from "@/shared/hooks/useNetwork"
-import { InstalarIphone } from "@/shared/components/pwa/InstalarIphone"
+import { InstalarApp } from "@/shared/components/pwa/InstalarApp"
 import { VigilanteSesion } from "@/shared/components/VigilanteSesion"
 import { AppSidebar } from "./AppSidebar"
 import { SelectorLugar } from "./SelectorLugar"
@@ -32,6 +32,8 @@ function iniciales(nombre: string) {
 export default function AppLayout() {
   const navigate = useNavigate()
   const perfil = useSesionStore((s) => s.perfil)
+  const vistaComo = useSesionStore((s) => s.vistaComo)
+  const setVistaComo = useSesionStore((s) => s.setVistaComo)
   const pendientes = useOutboxStore((s) => s.pendientes.length)
   const { isOnline } = useNetwork()
 
@@ -58,7 +60,7 @@ export default function AppLayout() {
       <AppSidebar />
       <main className="w-full min-w-0">
         <header
-          className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-border/50 bg-white/70 dark:bg-background/70 backdrop-blur-md px-3 lg:px-6
+          className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-border bg-background px-3 lg:px-6
           pt-[var(--safe-area-inset-top)]
           h-[calc(3.5rem+var(--safe-area-inset-top))]
           lg:h-[60px] transition-colors"
@@ -71,7 +73,7 @@ export default function AppLayout() {
           <div className="flex shrink-0 items-center gap-2">
             {(!isOnline || pendientes > 0) && (
               <span
-                className="flex items-center gap-1 rounded-full bg-[#E9A03B]/15 px-2.5 py-1 text-xs font-bold text-[#B9761F] dark:text-[#F0A94A]"
+                className="cifra flex items-center gap-1 rounded-full bg-aviso/15 px-2.5 py-1 text-xs font-bold text-aviso"
                 title={isOnline ? "Por subir" : "Sin señal"}
               >
                 {!isOnline && <CloudOff className="size-3.5" />}
@@ -83,14 +85,14 @@ export default function AppLayout() {
                 <button
                   type="button"
                   aria-label="Cuenta"
-                  className="flex size-10 items-center justify-center rounded-full border border-border/50 bg-[#708C3E]/15 text-sm font-bold text-[#5B732E] shadow-sm dark:text-[#A7D878]"
+                  className="flex size-10 items-center justify-center rounded-full border border-primary/50 bg-card text-sm font-semibold text-oro transition hover:border-primary"
                 >
                   {iniciales(perfil.nombre) || "?"}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-60 rounded-xl border-border bg-popover">
                 <DropdownMenuLabel>
-                  <p className="truncate font-semibold">{perfil.nombre}</p>
+                  <p className="titular truncate text-base">{perfil.nombre}</p>
                   <p className="truncate text-xs font-normal text-muted-foreground">
                     {perfil.usuario} · {NOMBRE_ROL[perfil.rol]}
                   </p>
@@ -110,11 +112,32 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <div className="px-3 py-4 md:p-6 lg:p-8 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
-          <div className="mx-auto mb-4 max-w-3xl empty:hidden">
-            <InstalarIphone />
+        {vistaComo && perfil.rol === "super_admin" && (
+          <div className="sticky top-[calc(3.5rem+var(--safe-area-inset-top))] z-30 flex items-center gap-3 border-b border-primary/40 bg-background px-3 py-2 text-sm lg:top-[60px] lg:px-6">
+            <Eye className="size-4 shrink-0 text-oro" />
+            <p className="min-w-0 flex-1 truncate text-foreground">
+              Viendo como <b className="font-semibold text-oro">{NOMBRE_ROL[vistaComo].toLowerCase()}</b>
+              <span className="hidden text-muted-foreground sm:inline"> · vista previa con tus datos</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setVistaComo(null)
+                navigate("/app/vista-roles")
+              }}
+              className="btn-oro shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              Volver a super admin
+            </button>
           </div>
+        )}
+
+        <div className="px-3 py-4 md:p-6 lg:p-8 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
           <Outlet />
+          {/* Al final: el cajero ve primero la caja, no el aviso */}
+          <div className="mx-auto mt-4 max-w-3xl empty:hidden">
+            <InstalarApp />
+          </div>
         </div>
       </main>
     </SidebarProvider>

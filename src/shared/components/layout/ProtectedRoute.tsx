@@ -14,7 +14,8 @@ function SalidaForzada({ mensaje }: { mensaje?: string }) {
 /** Guard por rol: cada rol solo entra a sus secciones. */
 export function ProtectedRoute({ seccion, children }: { seccion: Seccion; children: ReactNode }) {
   const perfil = useSesionStore((s) => s.perfil)
-  const acceso = resolverAcceso(perfil, seccion)
+  const vistaComo = useSesionStore((s) => s.vistaComo)
+  const acceso = resolverAcceso(perfil, seccion, new Date(), vistaComo)
 
   if (acceso.tipo === "login") {
     if (perfil) return <SalidaForzada mensaje={acceso.mensaje} />

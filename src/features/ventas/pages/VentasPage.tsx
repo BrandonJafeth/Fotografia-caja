@@ -5,7 +5,7 @@ import { useLugarActivo } from "@/features/auth/store/useSesionStore"
 import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
@@ -52,7 +52,7 @@ export default function VentasPage() {
         <>
           <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
           {turno && (
-            <p className="-mt-2 text-xs text-gray-500 dark:text-white/50">
+            <p className="-mt-2 text-xs text-muted-foreground">
               {turno.eventos && fmtFecha(turno.eventos.fecha)} · {turno.estado === "abierto" ? "Turno abierto" : "Turno cerrado"}
             </p>
           )}
@@ -72,7 +72,7 @@ export default function VentasPage() {
           ) : ventas.length === 0 ? (
             <Vacio titulo="Sin ventas en este turno" />
           ) : (
-            <ul className={cn(panelClass, "divide-y divide-border/50 overflow-hidden")}>
+            <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
               {ventas.map((v) => (
                 <VentaFila
                   key={v.id}
@@ -82,7 +82,7 @@ export default function VentasPage() {
                       <button
                         type="button"
                         onClick={() => setAnulando(v)}
-                        className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                        className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
                       >
                         <Ban className="size-4" /> Anular
                       </button>
@@ -111,7 +111,7 @@ export default function VentasPage() {
             <button type="button" className={botonSecundario} onClick={() => setAnulando(null)}>
               Cancelar
             </button>
-            <button type="button" className={cn(botonPrimario, "bg-red-600 hover:bg-red-700")} disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
+            <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60" disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
               {anular.isPending && <Loader2 className="size-4 animate-spin" />} Anular
             </button>
           </div>

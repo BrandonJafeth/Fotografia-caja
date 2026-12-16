@@ -39,7 +39,7 @@ function CampoPapel({ id, etiqueta, valor, onCambio, deshabilitado, ayuda }: {
         onChange={(e) => onCambio(e.target.value.replace(/\D/g, ""))}
         className={cn(campoClass, "text-center text-2xl font-bold tabular-nums disabled:opacity-60")}
       />
-      {ayuda && <p className="mt-1 text-xs text-gray-500 dark:text-white/45">{ayuda}</p>}
+      {ayuda && <p className="mt-1 text-xs text-muted-foreground">{ayuda}</p>}
     </div>
   )
 }
@@ -92,18 +92,18 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
         <CampoPapel id="final" etiqueta="Papel final" valor={final} onCambio={setFinal} deshabilitado={soloLectura} />
       </div>
 
-      <div className={cn(panelClass, "grid grid-cols-3 divide-x divide-border/50 p-0")}>
+      <div className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
         <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Fotos vendidas</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900 dark:text-white">{fotos}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Fotos vendidas</p>
+          <p className="mt-1 cifra text-3xl font-bold text-foreground">{fotos}</p>
         </div>
         <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Papel esperado</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900 dark:text-white">{esperado ?? "—"}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Papel esperado</p>
+          <p className="mt-1 cifra text-3xl font-bold text-foreground">{esperado ?? "—"}</p>
         </div>
         <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Diferencia</p>
-          <p className={cn("mt-1 text-3xl font-bold tabular-nums", diferencia === null ? "text-gray-400" : cuadra ? textoVerde : textoNaranja)}>
+          <p className="text-xs font-semibold text-muted-foreground">Diferencia</p>
+          <p className={cn("mt-1 cifra text-3xl font-bold", diferencia === null ? "text-muted-foreground" : cuadra ? textoVerde : textoNaranja)}>
             {diferencia === null ? "—" : diferencia > 0 ? `+${diferencia}` : diferencia}
           </p>
         </div>
@@ -116,7 +116,7 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
       {cortePendiente && <p className={cn("text-center text-sm", textoNaranja)}>Hay un corte guardado sin subir todavía.</p>}
 
       {soloLectura ? (
-        <div className={cn(panelClass, "flex items-center justify-center gap-2 p-4 text-sm font-semibold text-gray-600 dark:text-white/60")}>
+        <div className={cn(panelClass, "flex items-center justify-center gap-2 p-4 text-sm font-semibold text-muted-foreground")}>
           <Lock className="size-4" /> Turno cerrado
         </div>
       ) : (

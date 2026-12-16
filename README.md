@@ -1,7 +1,7 @@
 # Fotografía Caja — Photographic Chaguí
 
 App para vender fotos impresas en eventos (graduaciones, bautizos, etc.).
-Funciona en el navegador y en iPhone como PWA (Agregar a pantalla de inicio), **también sin señal**:
+Funciona en el navegador y como app instalada (PWA) en Android (Chrome → Instalar app) y en iPhone (Safari → Agregar a pantalla de inicio), **también sin señal**:
 las ventas se guardan en el teléfono y se suben solas cuando vuelve la conexión.
 
 ## Roles
@@ -40,7 +40,7 @@ npm run lint       # ESLint
 npm run test       # Vitest (precios, cola sin señal, permisos por rol, reporte)
 npm run build      # build de producción + service worker (PWA)
 npm run preview    # servir el build (para probar PWA / modo avión)
-npx pwa-assets-generator   # regenerar íconos desde public/logo.svg
+sh scripts/generar-iconos.sh   # regenerar íconos y logo desde branding/logo-photographicchagui.png (ffmpeg)
 ```
 
 ## Supabase

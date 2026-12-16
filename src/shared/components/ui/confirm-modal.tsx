@@ -34,16 +34,16 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[400px] border-0 rounded-3xl shadow-2xl bg-white dark:bg-[#0b0b0b] p-6">
+            <DialogContent className="sm:max-w-[400px] rounded-2xl border border-border bg-popover p-6 shadow-2xl">
                 <DialogHeader className="flex flex-col items-center gap-4 text-center">
-                    <div className={`flex size-14 items-center justify-center rounded-2xl ${variant === 'destructive' ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-[#708C3E]/10 text-[#708C3E]'}`}>
+                    <div className={`flex size-14 items-center justify-center rounded-full ring-1 ${variant === 'destructive' ? 'bg-destructive/10 text-destructive ring-destructive/40' : 'bg-primary/10 text-oro ring-primary/40'}`}>
                         <AlertTriangle className="size-7" />
                     </div>
                     <div className="space-y-2">
-                        <DialogTitle className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+                        <DialogTitle className="titular text-xl text-foreground">
                             {title}
                         </DialogTitle>
-                        <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">
+                        <DialogDescription className="text-sm text-muted-foreground">
                             {description}
                         </DialogDescription>
                     </div>
@@ -55,10 +55,10 @@ export function ConfirmModal({
                         variant={variant === "destructive" ? "destructive" : "default"}
                         onClick={onConfirm}
                         disabled={isLoading}
-                        className={`flex-1 rounded-2xl h-11 font-semibold transition-all ${
+                        className={`flex-1 rounded-xl h-11 font-semibold transition-all ${
                             variant !== "destructive"
-                                ? "bg-[#708C3E] hover:bg-[#5E7634] text-white"
-                                : "bg-red-600 hover:bg-red-700 text-white"
+                                ? "btn-oro"
+                                : "bg-destructive text-white hover:brightness-110"
                         }`}
                     >
                         {isLoading ? "Procesando..." : confirmText}
@@ -68,7 +68,7 @@ export function ConfirmModal({
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={isLoading}
-                        className="flex-1 rounded-2xl h-11 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 font-medium transition-all"
+                        className="flex-1 rounded-xl h-11 text-muted-foreground hover:bg-accent hover:text-foreground font-medium transition-all"
                     >
                         {cancelText}
                     </Button>

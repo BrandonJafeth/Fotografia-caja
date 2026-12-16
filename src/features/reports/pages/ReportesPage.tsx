@@ -80,7 +80,7 @@ export default function ReportesPage() {
       <PageHeader titulo="Reportes" subtitulo={`${nombreLugar} · ${periodo}`} />
 
       <div className={cn(panelClass, "flex flex-col gap-3 p-3")}>
-        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl bg-gray-100/60 p-1 dark:bg-white/5">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-border bg-background p-1">
           {PRESETS.map(([valor, texto]) => (
             <button key={valor} type="button" onClick={() => setPreset(valor)} className={cn(pildora(preset === valor), "shrink-0")}>
               {texto}
@@ -139,14 +139,14 @@ export default function ReportesPage() {
             <li key={f.evento_id} className={cn(panelClass, "p-4")}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-gray-900 dark:text-white">{f.evento}</p>
-                  <p className="text-xs text-gray-500 dark:text-white/50">
+                  <p className="truncate font-bold text-foreground">{f.evento}</p>
+                  <p className="text-xs text-muted-foreground">
                     {fmtFecha(f.fecha)} · {f.lugar}
                   </p>
                 </div>
                 <p className={cn("shrink-0 text-lg font-bold", f.ganancia >= 0 ? textoVerde : textoNaranja)}>{fmtCRC(f.ganancia)}</p>
               </div>
-              <p className="mt-2 text-sm text-gray-600 dark:text-white/60">
+              <p className="mt-2 text-sm text-muted-foreground">
                 {f.fotos} fotos · {fmtCRC(f.ventas_total)} (efectivo {fmtCRC(f.efectivo)}, SINPE {fmtCRC(f.sinpe)}) · sucio {f.papel_sucio} · papel{" "}
                 {fmtCRC(f.costo_papel)} · gastos {fmtCRC(f.gastos)}
               </p>
@@ -155,7 +155,7 @@ export default function ReportesPage() {
         </ul>
       )}
       {filas.length > 0 && (
-        <button type="button" className="text-xs text-gray-400 underline" onClick={() => {
+        <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => {
           void navigator.clipboard?.writeText(textoReporte(`Reporte ${nombreLugar}`, periodo, filas)).then(() => sileo.success({ title: "Copiado", duration: 1200 }))
         }}>
           Copiar texto del reporte

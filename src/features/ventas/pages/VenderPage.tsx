@@ -26,8 +26,8 @@ function ElegirTurno({ turnos, onElegir, mostrarLugar }: { turnos: TurnoConEvent
   return (
     <Pagina>
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">¿En qué turno vendés?</h1>
-        <p className="text-sm text-gray-500 dark:text-white/50">Se recuerda para las próximas ventas.</p>
+        <h1 className="titular text-[1.75rem] text-foreground">¿En qué turno vendés?</h1>
+        <p className="text-sm text-muted-foreground">Se recuerda para las próximas ventas.</p>
       </div>
       <div className="grid gap-3">
         {turnos.map((t) => (
@@ -35,10 +35,10 @@ function ElegirTurno({ turnos, onElegir, mostrarLugar }: { turnos: TurnoConEvent
             key={t.id}
             type="button"
             onClick={() => onElegir(t.id)}
-            className={cn(panelClass, "p-5 text-left transition active:scale-[0.99] hover:bg-white/80 dark:hover:bg-white/10")}
+            className={cn(panelClass, "p-5 text-left transition active:scale-[0.99] hover:bg-accent")}
           >
-            <p className="text-lg font-bold text-gray-900 dark:text-white">{nombreTurno(t)}</p>
-            {mostrarLugar && <p className="text-sm text-gray-500 dark:text-white/50">{t.lugares?.nombre}</p>}
+            <p className="text-lg font-semibold text-foreground">{nombreTurno(t)}</p>
+            {mostrarLugar && <p className="text-sm text-muted-foreground">{t.lugares?.nombre}</p>}
           </button>
         ))}
       </div>
@@ -90,7 +90,7 @@ export default function VenderPage() {
           texto={perfil.rol === "cajero" ? "Pedile al encargado que abra el turno del evento." : "Creá un evento y un turno para empezar a vender."}
         >
           {perfil.rol !== "cajero" && (
-            <Link to="/app/eventos" className="mt-2 rounded-2xl bg-[#5B732E] px-4 py-2.5 text-sm font-semibold text-white">
+            <Link to="/app/eventos" className="btn-oro mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
               Ir a eventos
             </Link>
           )}
@@ -146,17 +146,17 @@ export default function VenderPage() {
       {/* Turno */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-gray-900 dark:text-white">{nombreTurno(turno)}</p>
-          <p className="truncate text-sm text-gray-500 dark:text-white/50">
+          <p className="titular truncate text-xl text-foreground">{nombreTurno(turno)}</p>
+          <p className="truncate text-sm text-muted-foreground">
             {!lugarActivo && `${turno.lugares?.nombre} · `}
-            {totales.ventas} ventas · {totales.fotos} fotos · <span className={cn("font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
+            {totales.ventas} ventas · {totales.fotos} fotos · <span className={cn("cifra font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
           </p>
         </div>
         {turnos.length > 1 && (
           <button
             type="button"
             onClick={() => setCambiando(true)}
-            className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-[#708C3E] dark:text-[#A7D878]"
+            className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-oro"
           >
             <ArrowLeftRight className="size-4" /> Cambiar
           </button>
@@ -173,15 +173,13 @@ export default function VenderPage() {
               type="button"
               onClick={() => setCantidad(p.cantidad)}
               className={cn(
-                "flex flex-col items-center justify-center rounded-2xl border-2 px-2 py-4 transition active:scale-95",
-                activo
-                  ? "border-[#708C3E] bg-[#708C3E]/15 dark:border-[#A7D878] dark:bg-[#A7D878]/15"
-                  : "border-border/50 bg-white/70 dark:bg-white/5",
+                "flex flex-col items-center justify-center rounded-2xl border px-2 py-4 transition active:scale-95",
+                activo ? "border-primary bg-primary/12 ring-1 ring-inset ring-primary" : "border-border bg-card hover:border-primary/40",
               )}
             >
-              <span className="text-3xl font-bold leading-none text-gray-900 dark:text-white">{p.cantidad}</span>
-              <span className="mt-1 text-xs font-medium text-gray-500 dark:text-white/50">{p.cantidad === 1 ? "foto" : "fotos"}</span>
-              <span className={cn("mt-1 text-sm font-bold", textoVerde)}>{fmtCRC(p.precio)}</span>
+              <span className={cn("titular cifra text-4xl leading-none", activo ? "text-oro" : "text-foreground")}>{p.cantidad}</span>
+              <span className="mt-1 text-xs font-medium text-muted-foreground">{p.cantidad === 1 ? "foto" : "fotos"}</span>
+              <span className="cifra mt-1.5 text-sm font-semibold text-foreground">{fmtCRC(p.precio)}</span>
             </button>
           )
         })}
@@ -194,7 +192,7 @@ export default function VenderPage() {
           onClick={() => cambiarCantidad(cantidad - 1)}
           disabled={cantidad <= 1}
           aria-label="Una foto menos"
-          className="flex size-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-800 transition active:scale-95 disabled:opacity-40 dark:bg-white/10 dark:text-white"
+          className="flex size-14 items-center justify-center rounded-xl border border-border bg-secondary text-foreground transition active:scale-95 disabled:opacity-40"
         >
           <Minus className="size-7" />
         </button>
@@ -206,9 +204,9 @@ export default function VenderPage() {
             value={cantidad}
             onChange={(e) => cambiarCantidad(Number(e.target.value.replace(/\D/g, "")))}
             onFocus={(e) => e.target.select()}
-            className="w-24 bg-transparent text-center text-5xl font-bold text-gray-900 outline-none dark:text-white"
+            className="titular cifra w-28 bg-transparent text-center text-5xl text-foreground outline-none"
           />
-          <span className="text-xs text-gray-500 dark:text-white/50">
+          <span className="text-xs text-muted-foreground">
             {cantidad === 1 ? "foto" : "fotos"}
             {!esPaquete && cantidad > 1 ? " · otra cantidad" : ""}
           </span>
@@ -218,7 +216,7 @@ export default function VenderPage() {
           onClick={() => cambiarCantidad(cantidad + 1)}
           disabled={cantidad >= MAX}
           aria-label="Una foto más"
-          className="flex size-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-800 transition active:scale-95 disabled:opacity-40 dark:bg-white/10 dark:text-white"
+          className="flex size-14 items-center justify-center rounded-xl border border-border bg-secondary text-foreground transition active:scale-95 disabled:opacity-40"
         >
           <Plus className="size-7" />
         </button>
@@ -238,10 +236,10 @@ export default function VenderPage() {
             onClick={() => setMetodo(valor)}
             aria-pressed={metodo === valor}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-2xl border-2 py-4 text-base font-semibold transition active:scale-95",
+              "flex items-center justify-center gap-2 rounded-2xl border py-4 text-base font-semibold transition active:scale-95",
               metodo === valor
-                ? "border-[#708C3E] bg-[#708C3E]/15 text-[#5B732E] dark:border-[#A7D878] dark:bg-[#A7D878]/15 dark:text-[#A7D878]"
-                : "border-border/50 bg-white/70 text-gray-600 dark:bg-white/5 dark:text-white/60",
+                ? "border-primary bg-primary/12 text-oro ring-1 ring-inset ring-primary"
+                : "border-border bg-card text-muted-foreground hover:text-foreground",
             )}
           >
             <Icono className="size-5" /> {texto}
@@ -254,12 +252,12 @@ export default function VenderPage() {
         type="button"
         onClick={registrar}
         disabled={!precio || registrando}
-        className="flex w-full flex-col items-center justify-center rounded-3xl bg-[#5B732E] px-4 py-5 text-white shadow-lg transition active:scale-[0.98] hover:bg-[#4D6228] disabled:opacity-60"
+        className="btn-oro flex w-full flex-col items-center justify-center rounded-2xl px-4 py-5"
       >
-        <span className="text-sm font-medium text-white/80">Registrar venta</span>
-        <span className="text-4xl font-bold tracking-tight">{precio !== null ? fmtCRC(precio) : "—"}</span>
+        <span className="text-sm font-semibold uppercase tracking-[0.18em] opacity-75">Registrar venta</span>
+        <span className="cifra mt-0.5 text-4xl font-bold">{precio !== null ? fmtCRC(precio) : "—"}</span>
       </button>
-      {!lugar && <p className="text-center text-sm text-[#E9A03B]">Cargando precios del lugar… (se ocupa señal la primera vez)</p>}
+      {!lugar && <p className="text-center text-sm text-aviso">Cargando precios del lugar… (se ocupa señal la primera vez)</p>}
 
       <EstadoSync />
     </Pagina>

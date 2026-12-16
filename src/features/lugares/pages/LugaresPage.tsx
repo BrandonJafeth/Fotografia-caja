@@ -63,7 +63,7 @@ function FormLugar({ lugar, onGuardado }: { lugar: Lugar | null; onGuardado: (l:
       </div>
       <div>
         <Etiqueta>Más fotos que el paquete mayor</Etiqueta>
-        <div className="flex gap-1 rounded-2xl bg-gray-100/60 p-1 dark:bg-white/5">
+        <div className="flex gap-1 rounded-xl border border-border bg-background p-1">
           <button type="button" onClick={() => setModo("por_foto")} className={cn(pildora(modo === "por_foto"), "flex-1")}>
             Precio extra c/u
           </button>
@@ -74,8 +74,8 @@ function FormLugar({ lugar, onGuardado }: { lugar: Lugar | null; onGuardado: (l:
       </div>
       {modo === "por_foto" && <CampoNumero id="lg-extra" etiqueta="Precio por foto extra (₡)" valor={precioExtra} onCambio={setPrecioExtra} />}
       {lugar && (
-        <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-white/70">
-          <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} className="size-5 accent-[#5B732E]" />
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground/85">
+          <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} className="size-5 accent-primary" />
           Lugar activo
         </label>
       )}
@@ -108,7 +108,7 @@ function FilaPaquete({ paquete }: { paquete: Paquete }) {
       <input aria-label="Precio" inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "py-2")} />
       <div className="flex gap-1">
         {cambiado ? (
-          <button type="button" onClick={() => guardarCambios()} disabled={guardar.isPending} className="rounded-xl bg-[#5B732E] px-3 py-2 text-xs font-semibold text-white">
+          <button type="button" onClick={() => guardarCambios()} disabled={guardar.isPending} className="btn-oro rounded-xl px-3 py-2 text-xs font-semibold">
             Guardar
           </button>
         ) : (
@@ -116,7 +116,7 @@ function FilaPaquete({ paquete }: { paquete: Paquete }) {
             type="button"
             onClick={() => guardarCambios(!paquete.activo)}
             disabled={guardar.isPending}
-            className="rounded-xl px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {paquete.activo ? "Desactivar" : "Activar"}
           </button>
@@ -155,32 +155,32 @@ function Paquetes({ lugar }: { lugar: Lugar }) {
           inputMode="numeric"
           value={ejemplo}
           onChange={(e) => setEjemplo(e.target.value.replace(/\D/g, ""))}
-          className="w-16 rounded-xl border border-border/60 bg-white/70 px-2 py-1 text-center text-2xl font-bold dark:bg-white/5"
+          className="cifra w-16 rounded-xl border border-input bg-background px-2 py-1 text-center text-2xl font-bold text-foreground"
         />
-        <span className="text-xl font-bold text-gray-900 dark:text-white">fotos =</span>
+        <span className="text-xl font-bold text-foreground">fotos =</span>
         <span className={cn("text-2xl font-bold", textoVerde)}>{fmtCRC(calcularPrecio(lugar, propios, nEjemplo))}</span>
       </div>
 
       <div className={cn(panelClass, "overflow-hidden")}>
-        <div className="grid grid-cols-[5rem_1fr_auto] gap-2 border-b border-border/50 px-3 py-2 text-xs font-semibold text-gray-500 dark:text-white/45">
+        <div className="grid grid-cols-[5rem_1fr_auto] gap-2 border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">
           <span>Fotos</span>
           <span>Precio (₡)</span>
           <span />
         </div>
-        <ul className="divide-y divide-border/50">
+        <ul className="divide-y divide-border">
           {propios.map((p) => (
             <FilaPaquete key={`${p.id}-${p.cantidad}-${p.precio}-${p.activo}`} paquete={p} />
           ))}
         </ul>
-        <form onSubmit={agregar} className="grid grid-cols-[5rem_1fr_auto] items-center gap-2 border-t border-border/50 px-3 py-2">
+        <form onSubmit={agregar} className="grid grid-cols-[5rem_1fr_auto] items-center gap-2 border-t border-border px-3 py-2">
           <input aria-label="Cantidad nueva" placeholder="Fotos" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "px-2 py-2 text-center")} />
           <input aria-label="Precio nuevo" placeholder="Precio" inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ""))} className={cn(campoClass, "py-2")} />
-          <button type="submit" disabled={guardar.isPending || !cantidad || !precio} className="flex items-center gap-1 rounded-xl bg-[#5B732E] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={guardar.isPending || !cantidad || !precio} className="btn-oro flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
             <Plus className="size-3.5" /> Agregar
           </button>
         </form>
       </div>
-      <p className="text-xs text-gray-500 dark:text-white/45">
+      <p className="text-xs text-muted-foreground">
         Cantidades sin paquete y menores al paquete mayor se cobran a {fmtCRC(lugar.precio_foto)} c/u.{" "}
         {lugar.modo_extra === "por_foto"
           ? `Arriba del paquete mayor, cada foto extra a ${fmtCRC(lugar.precio_extra)}.`
@@ -213,7 +213,7 @@ export default function LugaresPage() {
       ) : (
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
           {lugares.map((l) => (
-            <button key={l.id} type="button" onClick={() => setElegido(l.id)} className={cn(pildora(elegido === l.id), "shrink-0 border border-border/50", !l.activo && "line-through")}>
+            <button key={l.id} type="button" onClick={() => setElegido(l.id)} className={cn(pildora(elegido === l.id), "shrink-0 border border-border", !l.activo && "line-through")}>
               {l.nombre}
             </button>
           ))}
@@ -222,7 +222,7 @@ export default function LugaresPage() {
 
       {elegido === "nuevo" && (
         <Panel>
-          <p className="mb-3 font-bold text-gray-900 dark:text-white">Nuevo lugar</p>
+          <p className="mb-3 font-bold text-foreground">Nuevo lugar</p>
           <FormLugar lugar={null} onGuardado={(l) => setElegido(l.id)} />
         </Panel>
       )}
@@ -232,7 +232,7 @@ export default function LugaresPage() {
           <Panel>
             <FormLugar key={`${lugar.id}-${lugar.precio_foto}-${lugar.precio_extra}-${lugar.modo_extra}-${lugar.costo_hoja}-${lugar.activo}`} lugar={lugar} onGuardado={() => undefined} />
           </Panel>
-          <p className="font-bold text-gray-900 dark:text-white">Paquetes de {lugar.nombre}</p>
+          <p className="font-bold text-foreground">Paquetes de {lugar.nombre}</p>
           <Paquetes lugar={lugar} />
         </>
       )}

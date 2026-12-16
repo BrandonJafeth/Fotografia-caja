@@ -35,22 +35,22 @@ export function EstadoSync({ className }: { className?: string }) {
     <div className={cn(panelClass, "flex items-center justify-between gap-3 px-4 py-3", className)}>
       <div className="flex min-w-0 items-center gap-2 text-sm">
         {!isOnline ? (
-          <CloudOff className="size-5 shrink-0 text-[#E9A03B] dark:text-[#F0A94A]" />
+          <CloudOff className="size-5 shrink-0 text-aviso" />
         ) : n > 0 ? (
-          <CloudUpload className="size-5 shrink-0 text-[#E9A03B] dark:text-[#F0A94A]" />
+          <CloudUpload className="size-5 shrink-0 text-aviso" />
         ) : (
-          <CheckCircle2 className="size-5 shrink-0 text-[#6FA36A] dark:text-[#A7D878]" />
+          <CheckCircle2 className="size-5 shrink-0 text-exito" />
         )}
-        <span className="truncate font-medium text-gray-700 dark:text-white/80">
+        <span className="truncate font-medium text-foreground/85">
           {n > 0 ? etiqueta(n, ventas) : "Todo subido"}
-          {!isOnline && <span className="text-gray-400 dark:text-white/40"> · sin señal</span>}
+          {!isOnline && <span className="text-muted-foreground"> · sin señal</span>}
         </span>
       </div>
       <button
         type="button"
         onClick={sincronizar}
         disabled={sincronizando || n === 0}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#708C3E]/15 px-3 py-2 text-sm font-semibold text-[#5B732E] transition hover:bg-[#708C3E]/25 disabled:opacity-50 dark:bg-[#A7D878]/15 dark:text-[#A7D878]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary/15 px-3 py-2 text-sm font-semibold text-oro transition hover:bg-primary/25 disabled:opacity-50"
       >
         {sincronizando && <Loader2 className="size-4 animate-spin" />}
         Sincronizar

@@ -45,89 +45,108 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+@theme inline {
+  --font-sans: "Work Sans Variable", "Work Sans", system-ui, sans-serif;
+  --font-display: "Playfair Display Variable", "Playfair Display", Georgia, serif;
+  --color-oro: var(--oro);
+  --color-oro-claro: var(--oro-claro);
+  --color-exito: var(--exito);
+  --color-aviso: var(--aviso);
+  --color-peligro: var(--destructive);
+}
+
+/* Claro: para sol directo. Papel neutro, oro hondo para que lea sobre blanco. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: #8FC46A;
-  --chart-2: #E9A03B;
-  --chart-3: #6FA36A;
-  --chart-4: #CF7534;
-  --chart-5: #D9C897;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  --radius: 0.875rem;
+  --background: #f5f3ee;
+  --foreground: #1a160f;
+  --card: #fffefb;
+  --card-foreground: #1a160f;
+  --popover: #fffefb;
+  --popover-foreground: #1a160f;
+  --primary: #8c6719;
+  --primary-foreground: #fffdf6;
+  --secondary: #ebe6dc;
+  --secondary-foreground: #1a160f;
+  --muted: #ebe6dc;
+  --muted-foreground: #645b4b;
+  --accent: #efe8d8;
+  --accent-foreground: #1a160f;
+  --destructive: #b8321f;
+  --border: #ddd5c6;
+  --input: #d3cab9;
+  --ring: #8c6719;
+  --oro: #8c6719;
+  --oro-claro: #6f5114;
+  --exito: #2f7a3a;
+  --aviso: #a85a0c;
+  --chart-1: #b48a30;
+  --chart-2: #3d3528;
+  --chart-3: #2f7a3a;
+  --chart-4: #b8321f;
+  --chart-5: #a3957a;
+  --sidebar: #fffefb;
+  --sidebar-foreground: #1a160f;
+  --sidebar-primary: #8c6719;
+  --sidebar-primary-foreground: #fffdf6;
+  --sidebar-accent: #efe8d8;
+  --sidebar-accent-foreground: #1a160f;
+  --sidebar-border: #e4ddcf;
+  --sidebar-ring: #8c6719;
 
-  /* Sileo toast state colors */
-  --sileo-state-success: oklch(0.576 0.135 131.5); /* #708C3E */
-  --sileo-state-error: oklch(0.637 0.237 25.331);
-  --sileo-state-warning: oklch(0.795 0.184 86.047);
-  --sileo-state-info: #CF7534;
+  --sileo-state-success: #2f7a3a;
+  --sileo-state-error: #b8321f;
+  --sileo-state-warning: #a85a0c;
+  --sileo-state-info: #8c6719;
 
-  /* Safe Area Insets for Mobile */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Oscuro (por defecto): el negro y el oro del logo. Salones de noche. */
 .dark {
-  --background: oklch(0.18 0.005 285.8);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.23 0.005 285.8);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.23 0.005 285.8);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.28 0.005 285.8);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.28 0.005 285.8);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.28 0.005 285.8);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 18%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: #A7D878;
-  --chart-2: #F0A94A;
-  --chart-3: #8FBF8C;
-  --chart-4: #D47A3A;
-  --chart-5: #E6D8B5;
-  --sidebar: oklch(0.23 0.005 285.8);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.28 0.005 285.8);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0b0a08;
+  --foreground: #f2ecdf;
+  --card: #15130f;
+  --card-foreground: #f2ecdf;
+  --popover: #1b1813;
+  --popover-foreground: #f2ecdf;
+  --primary: #d8ad52;
+  --primary-foreground: #15110a;
+  --secondary: #201c16;
+  --secondary-foreground: #f2ecdf;
+  --muted: #201c16;
+  --muted-foreground: #a69d8b;
+  --accent: #252019;
+  --accent-foreground: #f2ecdf;
+  --destructive: #ec6f57;
+  --border: #2b261e;
+  --input: #383126;
+  --ring: #d8ad52;
+  --oro: #e2b95e;
+  --oro-claro: #f4d995;
+  --exito: #93c98a;
+  --aviso: #f0a94a;
+  --chart-1: #d8ad52;
+  --chart-2: #e8dfc9;
+  --chart-3: #93c98a;
+  --chart-4: #ec6f57;
+  --chart-5: #7d6c4c;
+  --sidebar: #0f0d0a;
+  --sidebar-foreground: #f2ecdf;
+  --sidebar-primary: #d8ad52;
+  --sidebar-primary-foreground: #15110a;
+  --sidebar-accent: #1d1913;
+  --sidebar-accent-foreground: #f2ecdf;
+  --sidebar-border: #221e17;
+  --sidebar-ring: #d8ad52;
 
-  /* Sileo toast state colors */
-  --sileo-state-success: oklch(0.65 0.14 131.5); /* lighter #708C3E for dark bg */
-  --sileo-state-error: oklch(0.704 0.191 22.216);
-  --sileo-state-warning: oklch(0.828 0.189 84.429);
-  --sileo-state-info: #F0A94A;
+  --sileo-state-success: #93c98a;
+  --sileo-state-error: #ec6f57;
+  --sileo-state-warning: #f0a94a;
+  --sileo-state-info: #e2b95e;
 }
 
 @layer base {
@@ -135,7 +154,23 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 35%, transparent);
+    color: var(--foreground);
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-color: color-mix(in srgb, var(--primary) 30%, transparent) transparent;
+    scrollbar-width: thin;
   }
 }
 
@@ -165,4 +200,81 @@ select {
 html,
 body {
   overscroll-behavior-y: none;
+}
+
+/* Montos y conteos: cifras del mismo ancho para que no bailen */
+.cifra {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Titulares en la voz del sitio de marca */
+.titular {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Oro del logo: metal pulido, con luz arriba y sombra abajo. Solo en la acción principal. */
+.btn-oro {
+  color: #15110a;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 45%),
+    linear-gradient(180deg, #f2d48c 0%, #d8ad52 48%, #b0832f 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 6px 16px -8px rgb(176 131 47 / 0.7);
+  transition: filter 160ms ease-out, transform 120ms ease-out;
+}
+.btn-oro:hover {
+  filter: brightness(1.06);
+}
+.btn-oro:active {
+  transform: scale(0.98);
+  filter: brightness(0.96);
+}
+.btn-oro:disabled {
+  filter: grayscale(0.6) brightness(0.8);
+  cursor: not-allowed;
+}
+
+/* Filete dorado: la línea del aro del logo, usada como separador de marca */
+.filete {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 70%, transparent), transparent);
+}
+
+/* Login: el logo entra como una foto que enfoca */
+.enfoque {
+  animation: enfoque 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes enfoque {
+  from {
+    opacity: 0;
+    filter: blur(10px) brightness(1.4);
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0) brightness(1);
+    transform: scale(1);
+  }
+}
+
+/* PIN equivocado */
+.sacudir {
+  animation: sacudir 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes sacudir {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enfoque,
+  .sacudir {
+    animation: none;
+  }
 }

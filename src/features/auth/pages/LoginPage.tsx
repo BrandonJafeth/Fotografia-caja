@@ -1,34 +1,40 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import { Delete, Eye, EyeOff, Loader2 } from "lucide-react"
 import { useSesionStore } from "../store/useSesionStore"
 import { iniciarSesion } from "../services/auth.service"
 import { esCorreo } from "../services/credenciales"
 import { perfilVigente, rutaInicial } from "@/app/router/permisos"
-import { InstalarIphone } from "@/shared/components/pwa/InstalarIphone"
+import { InstalarApp } from "@/shared/components/pwa/InstalarApp"
 import { APP_NOMBRE, EMPRESA } from "@/shared/constants/marca"
 import { mensajeError } from "@/shared/lib/formato"
+import { cn } from "@/shared/utils"
 
 const LARGO_PIN = 6
 const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "borrar"] as const
+
+const campo =
+  "h-14 w-full rounded-xl border border-input bg-card px-4 text-lg text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/25"
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const perfil = useSesionStore((s) => s.perfil)
   const mensajeLogin = useSesionStore((s) => s.mensajeLogin)
+  const pinRef = useRef<HTMLInputElement>(null)
 
   const [usuario, setUsuario] = useState("")
   const [clave, setClave] = useState("")
   const [verClave, setVerClave] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState("")
+  const [intento, setIntento] = useState(0)
 
   if (perfil && perfilVigente(perfil)) return <Navigate to={rutaInicial(perfil.rol)} replace />
 
   const modoCorreo = esCorreo(usuario)
 
   const entrar = async (claveFinal = clave) => {
-    if (!usuario.trim() || !claveFinal) return
+    if (!usuario.trim() || !claveFinal || cargando) return
     setError("")
     setCargando(true)
     try {
@@ -36,6 +42,7 @@ export default function LoginPage() {
       navigate(rutaInicial(p.rol), { replace: true })
     } catch (e) {
       setError(mensajeError(e))
+      setIntento((n) => n + 1)
       setClave("")
       setCargando(false)
     }
@@ -46,99 +53,134 @@ export default function LoginPage() {
     void entrar()
   }
 
+  const ponerPin = (v: string) => {
+    const limpio = v.replace(/\D/g, "").slice(0, LARGO_PIN)
+    setClave(limpio)
+    if (error) setError("")
+    // Al completar los 6 dígitos entra solo
+    if (limpio.length === LARGO_PIN && usuario.trim()) void entrar(limpio)
+  }
+
   const tecla = (t: (typeof TECLAS)[number]) => {
     if (cargando || !t) return
-    if (t === "borrar") {
-      setClave((c) => c.slice(0, -1))
-      return
-    }
-    if (clave.length >= LARGO_PIN) return
-    const nueva = clave + t
-    setClave(nueva)
-    // Al completar los 6 dígitos entra solo
-    if (nueva.length === LARGO_PIN && usuario.trim()) void entrar(nueva)
+    if (t === "borrar") return setClave((c) => c.slice(0, -1))
+    if (clave.length < LARGO_PIN) ponerPin(clave + t)
   }
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-[#1f2a14] via-[#2d3a1c] to-[#4a3418] px-5 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] pt-[calc(1.5rem+var(--safe-area-inset-top))]">
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-5">
-        <div className="mt-2 flex flex-col items-center text-center text-white">
-          <img src="/logo.svg" alt="" className="size-16 rounded-2xl shadow-xl" />
-          <h1 className="mt-3 text-2xl font-bold">{APP_NOMBRE}</h1>
-          <p className="text-sm text-white/60">{EMPRESA}</p>
-        </div>
+    // El login siempre va en negro y oro, como el logo, sin importar el tema elegido
+    <div className="dark min-h-dvh bg-background text-foreground">
+      <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-6 pb-[calc(1.25rem+var(--safe-area-inset-bottom))] pt-[calc(1rem+var(--safe-area-inset-top))]">
+        <header className="flex flex-col items-center text-center">
+          <img
+            src="/marca/logo.webp"
+            alt={`${EMPRESA} · Fotografía profesional`}
+            width={1200}
+            height={800}
+            className="enfoque h-auto max-h-[24svh] mix-blend-lighten w-auto max-w-full select-none"
+            draggable={false}
+          />
+          <div className="filete mt-3 w-full" />
+          <h1 className="titular mt-4 text-[1.65rem] italic leading-tight">Caja de eventos</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Entrá con el usuario y el PIN que te dieron.</p>
+        </header>
 
-        <InstalarIphone variante="login" />
-
-        <form
-          onSubmit={onSubmit}
-          className="rounded-3xl border border-white/15 bg-white/90 p-5 shadow-2xl dark:bg-zinc-900/90 animate-in fade-in slide-in-from-bottom-4 duration-500"
-        >
+        <form onSubmit={onSubmit} className="mt-6 flex flex-col">
           {mensajeLogin && !error && (
-            <div className="mb-4 rounded-2xl border border-[#E9A03B]/40 bg-[#E9A03B]/10 px-4 py-3 text-sm font-medium text-[#8a5a12] dark:text-[#F0A94A]">
+            <p role="status" className="mb-4 rounded-xl border border-aviso/40 bg-aviso/10 px-4 py-3 text-sm font-medium text-aviso">
               {mensajeLogin}
-            </div>
+            </p>
           )}
 
-          <label htmlFor="usuario" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-white/70">
+          <label htmlFor="usuario" className="mb-1.5 text-sm font-medium text-muted-foreground">
             Usuario
           </label>
           <input
             id="usuario"
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !modoCorreo) {
+                e.preventDefault()
+                pinRef.current?.focus()
+              }
+            }}
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="username"
             spellCheck={false}
+            enterKeyHint="next"
             placeholder="ej. maria123"
-            className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3.5 text-lg text-gray-900 outline-none focus:border-[#708C3E] focus:ring-2 focus:ring-[#708C3E]/25 dark:border-white/15 dark:bg-white/5 dark:text-white"
+            className={campo}
             required
           />
 
-          <label htmlFor="clave" className="mb-1.5 mt-4 block text-sm font-medium text-gray-700 dark:text-white/70">
-            {modoCorreo ? "Contraseña" : "PIN"}
-          </label>
-
           {modoCorreo ? (
-            <div className="relative">
-              <input
-                id="clave"
-                type={verClave ? "text" : "password"}
-                value={clave}
-                onChange={(e) => setClave(e.target.value)}
-                autoComplete="current-password"
-                className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3.5 pr-12 text-lg text-gray-900 outline-none focus:border-[#708C3E] focus:ring-2 focus:ring-[#708C3E]/25 dark:border-white/15 dark:bg-white/5 dark:text-white"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setVerClave((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500"
-                aria-label={verClave ? "Ocultar" : "Mostrar"}
-              >
-                {verClave ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-              </button>
-            </div>
+            <>
+              <label htmlFor="clave" className="mb-1.5 mt-4 text-sm font-medium text-muted-foreground">
+                Contraseña
+              </label>
+              <div className="relative">
+                <input
+                  id="clave"
+                  type={verClave ? "text" : "password"}
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                  autoComplete="current-password"
+                  className={cn(campo, "pr-12")}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerClave((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground hover:text-foreground"
+                  aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                >
+                  {verClave ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              </div>
+            </>
           ) : (
             <>
-              <input
-                id="clave"
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={LARGO_PIN}
-                autoComplete="one-time-code"
-                value={clave}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/\D/g, "").slice(0, LARGO_PIN)
-                  setClave(v)
-                  if (v.length === LARGO_PIN && usuario.trim()) void entrar(v)
-                }}
-                placeholder="••••••"
-                className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 text-center text-3xl tracking-[0.6em] text-gray-900 outline-none focus:border-[#708C3E] focus:ring-2 focus:ring-[#708C3E]/25 dark:border-white/15 dark:bg-white/5 dark:text-white"
-              />
-              <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Teclado numérico">
+              <label htmlFor="clave" className="mb-1.5 mt-4 text-sm font-medium text-muted-foreground">
+                PIN
+              </label>
+              {/* Casillas del PIN; encima va el input real (teclado del sistema y lectores de pantalla) */}
+              <div key={intento} className={cn("relative", intento > 0 && "sacudir")}>
+                <div aria-hidden className="grid grid-cols-6 gap-2">
+                  {Array.from({ length: LARGO_PIN }, (_, i) => {
+                    const lleno = i < clave.length
+                    const actual = i === clave.length && !cargando
+                    return (
+                      <span
+                        key={i}
+                        className={cn(
+                          "flex h-14 items-center justify-center rounded-xl border bg-card transition-colors duration-150",
+                          error ? "border-destructive/70" : actual ? "border-primary" : lleno ? "border-primary/50" : "border-input",
+                        )}
+                      >
+                        {lleno && <span className="size-3 rounded-full bg-oro" />}
+                      </span>
+                    )
+                  })}
+                </div>
+                <input
+                  id="clave"
+                  ref={pinRef}
+                  type="password"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={LARGO_PIN}
+                  autoComplete="one-time-code"
+                  enterKeyHint="go"
+                  value={clave}
+                  onChange={(e) => ponerPin(e.target.value)}
+                  disabled={cargando}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 justify-items-center gap-x-6 gap-y-3" aria-label="Teclado numérico">
                 {TECLAS.map((t, i) =>
                   t === "" ? (
                     <span key={i} />
@@ -149,7 +191,12 @@ export default function LoginPage() {
                       onClick={() => tecla(t)}
                       disabled={cargando}
                       aria-label={t === "borrar" ? "Borrar" : t}
-                      className="flex h-14 items-center justify-center rounded-2xl bg-gray-100 text-2xl font-semibold text-gray-900 transition active:scale-95 active:bg-gray-200 dark:bg-white/10 dark:text-white dark:active:bg-white/20"
+                      className={cn(
+                        "flex size-[4.25rem] items-center justify-center rounded-full text-[1.65rem] font-medium transition duration-100 active:scale-95 disabled:opacity-50",
+                        t === "borrar"
+                          ? "text-muted-foreground active:text-foreground"
+                          : "cifra border border-primary/30 bg-card text-foreground active:border-primary active:bg-primary active:text-primary-foreground",
+                      )}
                     >
                       {t === "borrar" ? <Delete className="size-6" /> : t}
                     </button>
@@ -159,21 +206,27 @@ export default function LoginPage() {
             </>
           )}
 
-          {error && (
-            <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {error}
-            </div>
-          )}
+          <p role="alert" aria-live="assertive" className="mt-3 min-h-5 text-center text-sm font-medium text-destructive">
+            {error}
+          </p>
 
           <button
             type="submit"
             disabled={cargando || !usuario.trim() || !clave}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#5B732E] px-4 py-4 text-base font-semibold text-white transition hover:bg-[#4D6228] disabled:opacity-60"
+            className="btn-oro mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold"
           >
             {cargando && <Loader2 className="size-5 animate-spin" />}
-            {cargando ? "Entrando..." : "Entrar"}
+            {cargando ? "Entrando…" : "Entrar"}
           </button>
         </form>
+
+        <div className="mt-6">
+          <InstalarApp variante="login" />
+        </div>
+
+        <footer className="mt-auto pt-6 text-center text-xs text-muted-foreground">
+          {APP_NOMBRE} · ¿Sin acceso? Pedíselo al encargado.
+        </footer>
       </div>
     </div>
   )

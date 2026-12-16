@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom"
 import AppLayout from "@/shared/components/layout/AppLayout"
 import LoginPage from "@/features/auth/pages/LoginPage"
 import VenderPage from "@/features/ventas/pages/VenderPage"
-import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { useRolMenu } from "@/features/auth/store/useSesionStore"
 import { ProtectedRoute } from "@/shared/components/layout/ProtectedRoute"
 import { rutaInicial, type Seccion } from "./permisos"
 
@@ -16,8 +16,12 @@ const GastosPage = lazy(() => import("@/features/gastos/pages/GastosPage"))
 const ReportesPage = lazy(() => import("@/features/reports/pages/ReportesPage"))
 const AccesosPage = lazy(() => import("@/features/accesos/pages/AccesosPage"))
 const LugaresPage = lazy(() => import("@/features/lugares/pages/LugaresPage"))
+const PanelGlobalPage = lazy(() => import("@/features/superadmin/pages/PanelGlobalPage"))
+const EncargadosPage = lazy(() => import("@/features/superadmin/pages/EncargadosPage"))
+const VistaRolesPage = lazy(() => import("@/features/superadmin/pages/VistaRolesPage"))
+const AyudaPage = lazy(() => import("@/features/superadmin/pages/AyudaPage"))
 
-const Cargando = () => <div className="mx-auto h-64 max-w-3xl animate-pulse rounded-2xl bg-white/60 dark:bg-white/5" />
+const Cargando = () => <div className="mx-auto h-64 max-w-3xl animate-pulse rounded-2xl bg-card" />
 
 function Protegida({ seccion, children }: { seccion: Seccion; children: ReactNode }) {
   return (
@@ -28,7 +32,7 @@ function Protegida({ seccion, children }: { seccion: Seccion; children: ReactNod
 }
 
 function Inicial() {
-  const rol = useSesionStore((s) => s.perfil?.rol)
+  const rol = useRolMenu()
   return <Navigate to={rol ? rutaInicial(rol) : "/login"} replace />
 }
 
@@ -49,6 +53,10 @@ export function AppRoutes() {
         <Route path="reportes" element={<Protegida seccion="reportes"><ReportesPage /></Protegida>} />
         <Route path="accesos" element={<Protegida seccion="accesos"><AccesosPage /></Protegida>} />
         <Route path="lugares" element={<Protegida seccion="lugares"><LugaresPage /></Protegida>} />
+        <Route path="panel" element={<Protegida seccion="panel"><PanelGlobalPage /></Protegida>} />
+        <Route path="encargados" element={<Protegida seccion="encargados"><EncargadosPage /></Protegida>} />
+        <Route path="vista-roles" element={<Protegida seccion="vista-roles"><VistaRolesPage /></Protegida>} />
+        <Route path="ayuda" element={<Protegida seccion="ayuda"><AyudaPage /></Protegida>} />
         <Route path="*" element={<Inicial />} />
       </Route>
       <Route path="*" element={<Inicial />} />
