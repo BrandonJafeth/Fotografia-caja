@@ -34,7 +34,7 @@ export interface Totales {
   pendientes: number
 }
 
-export const MOTIVO_CORRECCION_LOCAL = "Corrección por subir"
+export const MOTIVO_CORRECCION_LOCAL = "Corrección o anulación por subir"
 
 function deOp(op: OpVenta, estado: EstadoVenta): VentaVista {
   return {
@@ -90,12 +90,11 @@ export function unirVentas(
     ...correcciones.filter((o) => o.datos.p_cantidad > 0 && filtro(deCorr(o))).map(deCorreccion),
   ].filter((v) => !ids.has(v.id))
 
-  const remotas: VentaVista[] = servidor.map((v) => {
-    const c = porVenta.get(v.id)
-    if (c && !v.anulada) return { ...v, estado: "subida", anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true }
-    return { ...v, estado: "subida" }
-  })
-  return [...locales, ...remotas].sort((a, b) => b.vendida_en.localeCompare(a.vendida_en))
+  const remotas: VentaVista[] = servidor.map((v) => ({ ...v, estado: "subida" }))
+  // Una corrección/anulación por subir marca la venta (subida o todavía en la cola) como anulada
+  const marcar = (v: VentaVista): VentaVista =>
+    porVenta.has(v.id) && !v.anulada ? { ...v, anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true } : v
+  return [...locales, ...remotas].map(marcar).sort((a, b) => b.vendida_en.localeCompare(a.vendida_en))
 }
 
 export function calcularTotales(ventas: VentaVista[]): Totales {
@@ -112,7 +111,10 @@ export function calcularTotales(ventas: VentaVista[]): Totales {
   return t
 }
 
-/** Se puede corregir si no está anulada ni tiene otra corrección esperando subir. */
+/**
+ * Se puede corregir/anular si no está anulada ni tiene otra corrección esperando subir.
+ * Las rechazadas por el servidor ("con error") no existen allá: se reintentan o descartan.
+ */
 export function sePuedeCorregir(v: VentaVista) {
-  return !v.anulada && !v.corrigiendo
+  return !v.anulada && !v.corrigiendo && v.estado !== "error"
 }

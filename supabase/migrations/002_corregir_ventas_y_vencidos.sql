@@ -95,7 +95,7 @@ begin
   end if;
 
   if v.anulada then
-    if p_cantidad = 0 then return null; end if;       -- reintento de "borrar"
+    if p_cantidad = 0 then return null; end if;       -- reintento de "anular"
     raise exception 'Esa venta ya estaba anulada';
   end if;
 
@@ -105,7 +105,7 @@ begin
   update ventas
      set anulada = true,
          motivo_anulacion = case
-           when p_cantidad = 0 then coalesce(nullif(trim(p_motivo), ''), 'Borrada') || ' (' || antes || ')'
+           when p_cantidad = 0 then coalesce(nullif(trim(p_motivo), ''), 'Anulada') || ' (' || antes || ')'
            else 'Corregida: ' || coalesce(nullif(trim(p_motivo), '') || ' · ', '') || antes
          end
    where id = p_venta;                                 -- tg_venta_anular pone anulada_por

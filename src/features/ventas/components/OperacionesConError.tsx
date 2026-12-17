@@ -14,7 +14,7 @@ function describir(op: Operacion) {
       return `Venta: ${op.datos.cantidad} fotos · ${fmtCRC(op.extra.total)} · ${op.datos.metodo === "sinpe" ? "SINPE" : "Efectivo"}`
     case "correccion":
       return op.datos.p_cantidad === 0
-        ? `Borrar venta de ${op.extra.antes.cantidad} fotos · ${fmtCRC(op.extra.antes.total)}`
+        ? `Anular venta de ${op.extra.antes.cantidad} fotos · ${fmtCRC(op.extra.antes.total)}`
         : `Corregir venta: ${op.extra.antes.cantidad} → ${op.datos.p_cantidad} fotos · ${fmtCRC(op.extra.total)}`
     case "gasto":
       return `Gasto: ${op.datos.concepto} · ${fmtCRC(op.datos.monto)}`

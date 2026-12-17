@@ -122,7 +122,7 @@ export default function VentasPage() {
             <button type="button" className={botonSecundario} onClick={() => setAnulando(null)}>
               Cancelar
             </button>
-            <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60" disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
+            <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-60" disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
               {anular.isPending && <Loader2 className="size-4 animate-spin" />} Anular
             </button>
           </div>

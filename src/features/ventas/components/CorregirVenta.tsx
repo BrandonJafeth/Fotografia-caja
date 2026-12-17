@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Banknote, Loader2, Minus, Plus, Smartphone, Trash2 } from "lucide-react"
+import { Ban, Banknote, Loader2, Minus, Plus, Smartphone } from "lucide-react"
 import { sileo } from "sileo"
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares, usePaquetes } from "@/features/lugares/hooks/useLugares"
@@ -11,16 +11,16 @@ import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
 import { cn } from "@/shared/utils"
 import type { VentaVista } from "../unirVentas"
-import { borrarVentaLocal, corregirVentaSubida, editarVentaLocal, type CambioVenta } from "../services/ventas.service"
+import { corregirVenta, type CambioVenta } from "../services/ventas.service"
 
 const MAX = 500
 const nombreMetodo = (m: MetodoPago) => (m === "sinpe" ? "SINPE" : "Efectivo")
 const fotos = (n: number) => `${n} ${n === 1 ? "foto" : "fotos"}`
 
 /**
- * Corregir una venta mal registrada.
- * - Si todavía no subió: se cambia o se borra en este teléfono.
- * - Si ya subió: se manda una corrección (el servidor anula la vieja y guarda la nueva).
+ * Corregir o anular una venta mal registrada. Nunca se borra: la vieja queda anulada con el
+ * motivo y, si se corrige, se guarda una nueva. Va por la cola (sirve sin señal); si la venta
+ * todavía no subió, sube primero y después se anula.
  */
 export function CorregirVenta({ venta, onCerrar }: { venta: VentaVista | null; onCerrar: () => void }) {
   return (
@@ -37,7 +37,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
   const [cantidad, setCantidad] = useState(venta.cantidad)
   const [metodo, setMetodo] = useState<MetodoPago>(venta.metodo)
   const [motivo, setMotivo] = useState("")
-  const [confirmarBorrar, setConfirmarBorrar] = useState(false)
+  const [confirmarAnular, setConfirmarAnular] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
   const { data: lugares = [] } = useLugares()
@@ -46,35 +46,23 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
   const paquetes = paquetesTodos.filter((p) => p.activo && p.lugar_id === venta.lugar_id)
   const precio = cantidad === venta.cantidad ? venta.total : lugar ? calcularPrecio(lugar, paquetes, cantidad) : null
 
-  const local = venta.estado !== "subida"
+  const motivoLimpio = motivo.trim()
   const sinCambios = cantidad === venta.cantidad && metodo === venta.metodo
 
-  const ejecutar = async (cambio: CambioVenta, borrar: boolean) => {
+  const ejecutar = async (cambio: CambioVenta) => {
     if (!usuarioId || guardando) return
+    const anular = cambio.cantidad === 0
     setGuardando(true)
     try {
-      if (local) {
-        const r = borrar ? await borrarVentaLocal(venta.id) : await editarVentaLocal(venta.id, cambio)
-        if (r === "subiendo") {
-          sileo.warning({ title: "Se está subiendo en este momento", description: "Probá de nuevo en unos segundos." })
-          return
-        }
-        if (r === "no-existe") {
-          sileo.warning({ title: "Esa venta ya subió", description: "Abrila otra vez para corregirla." })
-          onCerrar()
-          return
-        }
-      } else {
-        await corregirVentaSubida({ venta, cambio, motivo: motivo.trim() || null, usuarioId })
-      }
+      await corregirVenta({ venta, cambio, motivo: motivoLimpio || null, usuarioId })
       sileo.success({
-        title: borrar ? "Venta borrada" : "Venta corregida",
-        description: borrar ? undefined : `${fotos(cambio.cantidad)} · ${fmtCRC(cambio.total)} · ${nombreMetodo(cambio.metodo)}`,
+        title: anular ? "Venta anulada" : "Venta corregida",
+        description: anular ? "Queda en el registro con el motivo." : `${fotos(cambio.cantidad)} · ${fmtCRC(cambio.total)} · ${nombreMetodo(cambio.metodo)}`,
         duration: 1800,
       })
       onCerrar()
     } catch (e) {
-      sileo.error({ title: "No se pudo corregir", description: mensajeError(e) })
+      sileo.error({ title: anular ? "No se pudo anular" : "No se pudo corregir", description: mensajeError(e) })
     } finally {
       setGuardando(false)
     }
@@ -148,27 +136,26 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
         ))}
       </div>
 
-      {!local && (
-        <div>
-          <Etiqueta htmlFor="motivo-correccion">¿Qué pasó? (opcional)</Etiqueta>
-          <input
-            id="motivo-correccion"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            placeholder="ej. eran 2 fotos, no 3"
-            className={campoClass}
-          />
-        </div>
-      )}
+      <div>
+        <Etiqueta htmlFor="motivo-correccion">¿Qué pasó?</Etiqueta>
+        <input
+          id="motivo-correccion"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="ej. eran 2 fotos, no 3 · se registró dos veces"
+          className={campoClass}
+        />
+        <p className="mt-1 text-xs text-muted-foreground">Opcional para corregir; obligatorio para anular.</p>
+      </div>
 
       <button
         type="button"
         disabled={sinCambios || precio === null || guardando}
-        onClick={() => precio !== null && ejecutar({ cantidad, metodo, total: precio }, false)}
+        onClick={() => precio !== null && ejecutar({ cantidad, metodo, total: precio })}
         className="btn-primario flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold"
       >
         {guardando && <Loader2 className="size-4 animate-spin" />}
-        {precio === null ? "Faltan los precios del lugar" : `Guardar · ${fmtCRC(precio)}`}
+        {precio === null ? "Faltan los precios del lugar" : `Guardar corrección · ${fmtCRC(precio)}`}
       </button>
 
       <div className="grid grid-cols-2 gap-2">
@@ -177,20 +164,19 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
         </button>
         <button
           type="button"
-          disabled={guardando}
-          onClick={() => (confirmarBorrar ? ejecutar({ cantidad: 0, metodo: venta.metodo, total: 0 }, true) : setConfirmarBorrar(true))}
+          disabled={guardando || !motivoLimpio}
+          onClick={() => (confirmarAnular ? ejecutar({ cantidad: 0, metodo: venta.metodo, total: 0 }) : setConfirmarAnular(true))}
           className={cn(
-            "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-60",
-            confirmarBorrar ? "bg-destructive text-white" : "text-destructive hover:bg-destructive/10",
+            "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-50",
+            confirmarAnular ? "bg-destructive text-primary-foreground" : "text-destructive hover:bg-destructive/10",
           )}
         >
-          <Trash2 className="size-4" /> {confirmarBorrar ? "Sí, borrarla" : "Borrar venta"}
+          <Ban className="size-4" /> {confirmarAnular ? "Sí, anularla" : "Anular venta"}
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {local
-          ? "Todavía no subió: el cambio queda solo en este teléfono hasta que haya señal."
-          : "Ya subió: la venta vieja queda anulada con el motivo y se guarda la correcta. Sirve sin señal."}
+        Nada se borra: la venta queda en el registro como anulada, con el motivo y quién lo hizo. Al corregir se guarda una nueva
+        con lo correcto. Funciona sin señal.
       </p>
     </>
   )

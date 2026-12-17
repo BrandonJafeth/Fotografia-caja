@@ -49,8 +49,8 @@ supabase/
 - **Base de datos**: no modificar el esquema sin preguntar. El servidor calcula `ventas.total`, `lugar_id` y `cajero_id`; el cliente manda solo `id, turno_id, cantidad, metodo, vendida_en`.
 - **Ventas, gastos y cortes siempre pasan por el outbox** (`shared/offline`). Nunca insertar ventas directo.
   Subida idempotente: `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`.
-- Corregir ventas: si no subió se edita en la cola (`outbox.editarVenta/quitarVenta`, nunca la que se está enviando);
-  si ya subió va por la cola como op `correccion` → rpc `corregir_venta` (anula la vieja y crea la nueva).
+- Ventas nunca se borran ni se editan en el sitio (ni en la cola): corregir/anular va por la cola como op `correccion`
+  → rpc `corregir_venta` (anula la vieja con motivo y crea la nueva). Si la venta aún no subió, sube primero.
   Requiere `supabase/migrations/002_corregir_ventas_y_vencidos.sql` (la corre el dueño a mano).
 - Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
 - Menú: `enMenu` en `permisos.ts` deja corto el menú del super admin; lo demás se abre desde el Resumen.

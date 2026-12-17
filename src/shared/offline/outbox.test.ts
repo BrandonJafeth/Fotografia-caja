@@ -165,56 +165,6 @@ describe("outbox", () => {
   })
 })
 
-describe("outbox: corregir ventas que no subieron", () => {
-  it("edita cantidad, método y total de una pendiente", async () => {
-    const ob = crearOutbox(almacenEnMemoria())
-    await ob.agregar(venta("a", 1))
-    expect(await ob.editarVenta("a", { cantidad: 3, metodo: "sinpe", total: 7000 })).toBe("ok")
-    const op = (await ob.obtener()).pendientes[0] as OpVenta
-    expect(op.datos).toMatchObject({ cantidad: 3, metodo: "sinpe" })
-    expect(op.extra.total).toBe(7000)
-  })
-
-  it("edita una venta con error y se puede reintentar", async () => {
-    const ob = crearOutbox(almacenEnMemoria())
-    await ob.agregar(venta("a", 1))
-    await ob.sincronizar(async () => ({ ok: false, reintentable: false, mensaje: "rechazada" }), USUARIO)
-    expect(await ob.editarVenta("a", { cantidad: 2, metodo: "efectivo", total: 5000 })).toBe("ok")
-    expect(((await ob.obtener()).errores[0] as OpVenta).datos.cantidad).toBe(2)
-  })
-
-  it("borra una pendiente y no la sube", async () => {
-    const ob = crearOutbox(almacenEnMemoria())
-    await ob.agregar(venta("a"))
-    await ob.agregar(venta("b"))
-    expect(await ob.quitarVenta("a")).toBe("ok")
-    expect(await ob.quitarVenta("zzz")).toBe("no-existe")
-    const subidas: string[] = []
-    await ob.sincronizar(async (op) => (subidas.push(op.id), { ok: true }), USUARIO)
-    expect(subidas).toEqual(["b"])
-  })
-
-  it("no deja tocar la venta que se está subiendo en ese momento", async () => {
-    const ob = crearOutbox(almacenEnMemoria())
-    await ob.agregar(venta("a", 1))
-    let soltar!: () => void
-    const enviada = new Promise<void>((r) => (soltar = r))
-    let recibida: OpVenta["datos"] | null = null
-    const sync = ob.sincronizar(async (op) => {
-      if (op.tipo === "venta") recibida = { ...op.datos }
-      await enviada
-      return { ok: true }
-    }, USUARIO)
-    await new Promise((r) => setTimeout(r, 0))
-    expect(await ob.editarVenta("a", { cantidad: 9, metodo: "sinpe", total: 1 })).toBe("subiendo")
-    expect(await ob.quitarVenta("a")).toBe("subiendo")
-    soltar()
-    await sync
-    expect(recibida!.cantidad).toBe(1)
-    expect((await ob.obtener()).pendientes).toEqual([])
-  })
-})
-
 describe("clasificarError", () => {
   it("red y 5xx son reintentables; rechazos del servidor no", () => {
     expect(clasificarError(null)).toEqual({ ok: true })

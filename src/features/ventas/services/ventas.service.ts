@@ -2,7 +2,6 @@ import { supabase } from "@/shared/lib/supabase"
 import { outbox, nuevoId } from "@/shared/offline/outboxApp"
 import { sincronizarAhora } from "@/shared/offline/sync"
 import type { MetodoPago } from "@/shared/types/database.types"
-import type { ResultadoCambioLocal } from "@/shared/offline/outbox"
 import type { VentaServidor, VentaVista } from "../unirVentas"
 
 export type { VentaServidor } from "../unirVentas"
@@ -71,22 +70,12 @@ export interface CambioVenta {
   total: number
 }
 
-/** Venta que todavía no subió: se cambia en la cola de este teléfono. */
-export async function editarVentaLocal(id: string, cambio: CambioVenta): Promise<ResultadoCambioLocal> {
-  const r = await outbox.editarVenta(id, cambio)
-  if (r === "ok") void sincronizarAhora()
-  return r
-}
-
-export function borrarVentaLocal(id: string): Promise<ResultadoCambioLocal> {
-  return outbox.quitarVenta(id)
-}
-
 /**
- * Venta ya subida: se manda una corrección por la cola (sirve sin señal).
- * El servidor anula la vieja y crea una nueva con lo correcto; cantidad 0 = solo anular.
+ * Corrige o anula una venta mandando una corrección por la cola (sirve sin señal).
+ * Nunca se borra ni se edita en el sitio: el servidor anula la vieja (queda con el motivo)
+ * y crea una nueva con lo correcto; cantidad 0 = solo anular.
  */
-export async function corregirVentaSubida(v: {
+export async function corregirVenta(v: {
   venta: VentaVista
   cambio: CambioVenta
   motivo: string | null

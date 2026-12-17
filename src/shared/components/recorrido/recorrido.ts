@@ -49,7 +49,7 @@ const PASOS: Record<string, Paso[]> = {
     { en: "cantidad", titulo: "Otra cantidad", texto: "Con − y + o escribiendo el número, para cantidades que no son paquete.", lado: "top" },
     { en: "metodo", titulo: "¿Cómo pagó?", texto: "Efectivo o SINPE. Se queda elegido para la próxima venta.", lado: "top" },
     { en: "registrar", titulo: "Registrar", texto: "Guarda la venta aunque no haya señal. Cuando vuelve, se sube sola.", lado: "top" },
-    { en: "ultima-venta", titulo: "¿Te equivocaste?", texto: "Tocá Corregir para cambiar las fotos o la forma de pago, o para borrarla.", lado: "top" },
+    { en: "ultima-venta", titulo: "¿Te equivocaste?", texto: "Tocá Corregir para cambiar las fotos o la forma de pago, o para anularla con un motivo.", lado: "top" },
     PENDIENTES,
     MENU,
   ],

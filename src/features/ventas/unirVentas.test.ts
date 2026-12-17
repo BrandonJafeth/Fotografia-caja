@@ -60,9 +60,23 @@ describe("unirVentas", () => {
     expect(calcularTotales(ventas)).toMatchObject({ ventas: 2, fotos: 3, total: 8000, sinpe: 8000, efectivo: 0 })
   })
 
-  it("borrar (cantidad 0) solo anula la vieja", () => {
+  it("anular (cantidad 0) deja la venta en la lista, anulada, y fuera de los totales", () => {
     const ventas = unirVentas([servidor], [], [], delTurno, [correccion(0, 0)])
     expect(ventas).toHaveLength(1)
+    expect(ventas[0]).toMatchObject({ id: "v1", anulada: true })
     expect(calcularTotales(ventas).total).toBe(0)
+  })
+
+  it("anular una venta que todavía no subió también la deja registrada", () => {
+    const anulaPendiente = { ...correccion(0, 0), datos: { ...correccion(0, 0).datos, p_venta: "v2" } }
+    const ventas = unirVentas([], [pendiente], [], delTurno, [anulaPendiente])
+    expect(ventas).toHaveLength(1)
+    expect(ventas[0]).toMatchObject({ id: "v2", anulada: true, estado: "pendiente", corrigiendo: true })
+    expect(calcularTotales(ventas).ventas).toBe(0)
+  })
+
+  it("una venta rechazada por el servidor no se corrige (se reintenta o descarta)", () => {
+    const [v] = unirVentas([], [], [pendiente], delTurno)
+    expect(sePuedeCorregir(v)).toBe(false)
   })
 })

@@ -58,7 +58,7 @@ export function ConfirmModal({
                         className={`flex-1 rounded-xl h-11 font-semibold transition-all ${
                             variant !== "destructive"
                                 ? "btn-primario"
-                                : "bg-destructive text-white hover:brightness-110"
+                                : "bg-destructive text-primary-foreground hover:brightness-110"
                         }`}
                     >
                         {isLoading ? "Procesando..." : confirmText}
