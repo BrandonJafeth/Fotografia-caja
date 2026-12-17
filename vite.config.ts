@@ -56,7 +56,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom", "react-router-dom"],
-          recharts: ["recharts"],
           supabase: ["@supabase/supabase-js"],
           radix: ["radix-ui"],
           query: ["@tanstack/react-query", "@tanstack/react-query-persist-client", "@tanstack/query-async-storage-persister", "idb-keyval"],

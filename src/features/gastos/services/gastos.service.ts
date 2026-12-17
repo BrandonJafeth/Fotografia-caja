@@ -18,6 +18,13 @@ export async function borrarGasto(id: string) {
   if (error) throw error
 }
 
+/** Corregir un gasto ya subido (monto o concepto). Pasa directo: necesita señal, como borrar. */
+export async function editarGasto(v: { id: string; concepto: string; monto: number }) {
+  const { data, error } = await supabase.from("gastos").update({ concepto: v.concepto, monto: v.monto }).eq("id", v.id).select("id")
+  if (error) throw error
+  if (!data.length) throw new Error("Sin permiso para cambiar este gasto")
+}
+
 export async function agregarGasto(g: { eventoId: string; lugarId: string; concepto: string; monto: number; usuarioId: string }) {
   const id = nuevoId()
   await outbox.agregar({

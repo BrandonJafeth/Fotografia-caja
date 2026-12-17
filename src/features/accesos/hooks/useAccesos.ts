@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { cambiarActivo, crearAcceso, listarPerfiles } from "../services/accesos.service"
+import { actualizarAcceso, cambiarActivo, crearAcceso, listarPerfiles, nuevoPin, type CambioAcceso } from "../services/accesos.service"
 
 export const accesoKeys = {
   all: ["perfiles"] as const,
@@ -21,4 +21,16 @@ export function useCambiarActivo() {
     mutationFn: (v: { id: string; activo: boolean }) => cambiarActivo(v.id, v.activo),
     onSuccess: () => qc.invalidateQueries({ queryKey: accesoKeys.all }),
   })
+}
+
+export function useActualizarAcceso() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; cambio: CambioAcceso }) => actualizarAcceso(v.id, v.cambio),
+    onSuccess: () => qc.invalidateQueries({ queryKey: accesoKeys.all }),
+  })
+}
+
+export function useNuevoPin() {
+  return useMutation({ mutationFn: nuevoPin })
 }

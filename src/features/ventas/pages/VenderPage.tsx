@@ -157,7 +157,14 @@ export default function VenderPage() {
           <p className="titular truncate text-xl text-foreground">{nombreTurno(turno)}</p>
           <p className="truncate text-sm text-muted-foreground">
             {!lugarActivo && `${turno.lugares?.nombre} · `}
-            {totales.ventas} ventas · {totales.fotos} fotos · <span className={cn("cifra font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
+            {totales.ventas} ventas · {totales.fotos} fotos
+            {/* el cajero no ve el total: cuenta el efectivo al cerrar su caja */}
+            {perfil.rol !== "cajero" && (
+              <>
+                {" · "}
+                <span className={cn("cifra font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex shrink-0 items-center">

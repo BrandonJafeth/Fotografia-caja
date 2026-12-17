@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useOutboxStore } from "@/shared/offline/outboxApp"
 import type { OpGasto } from "@/shared/offline/outbox"
-import { agregarGasto, borrarGasto, listarGastos } from "../services/gastos.service"
+import { agregarGasto, borrarGasto, editarGasto, listarGastos } from "../services/gastos.service"
 
 export const gastoKeys = {
   all: ["gastos"] as const,
@@ -55,6 +55,11 @@ function useInvalidarGastos() {
 export function useAgregarGasto() {
   const invalidar = useInvalidarGastos()
   return useMutation({ mutationFn: agregarGasto, onSuccess: invalidar })
+}
+
+export function useEditarGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({ mutationFn: editarGasto, onSuccess: invalidar })
 }
 
 export function useBorrarGasto() {

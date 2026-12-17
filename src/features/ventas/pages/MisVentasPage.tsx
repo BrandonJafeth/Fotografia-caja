@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { ReceiptText } from "lucide-react"
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { EstadoSync } from "@/shared/components/EstadoSync"
@@ -14,6 +14,9 @@ import { CorregirVenta } from "../components/CorregirVenta"
 import { sePuedeCorregir, type VentaVista } from "../unirVentas"
 import { VerMas } from "@/shared/components/app/VerMas"
 import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
+import { useNetwork } from "@/shared/hooks/useNetwork"
+import { CerrarCaja } from "@/features/caja/components/CerrarCaja"
+import { useCierres } from "@/features/caja/hooks/useCaja"
 
 export default function MisVentasPage() {
   const perfilId = useSesionStore((s) => s.perfil?.id ?? null)
@@ -23,6 +26,20 @@ export default function MisVentasPage() {
   const lista = useDeAPoco(ventas, desde)
   const { data: abiertos, isSuccess: turnosCargados } = useTurnosAbiertos(lugarId)
   const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
+  const { isOnline } = useNetwork()
+
+  // Turnos en los que vendió hoy: cada uno se cierra con su propio conteo de efectivo
+  const turnosHoy = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const v of ventas) if (!v.anulada) m.set(v.turno_id, (m.get(v.turno_id) ?? 0) + (v.estado === "subida" ? 0 : 1))
+    return m
+  }, [ventas])
+  const idsTurnos = useMemo(() => [...turnosHoy.keys()], [turnosHoy])
+  const { data: cierres = [] } = useCierres(idsTurnos)
+  const nombreTurno = (id: string) => {
+    const t = abiertos?.find((x) => x.id === id)
+    return t ? `${t.eventos?.nombre ?? "Evento"} · ${t.nombre}` : "Turno ya cerrado"
+  }
   // Ya subida: el cajero la corrige mientras el turno siga abierto (después, el encargado)
   const puede = (v: VentaVista) =>
     sePuedeCorregir(v) && (v.estado !== "subida" || !turnosCargados || !!abiertos?.some((t) => t.id === v.turno_id))
@@ -31,18 +48,27 @@ export default function MisVentasPage() {
     <Pagina>
       <PageHeader
         titulo="Mis ventas"
-        ayuda="Las ventas que hiciste hoy. Si te equivocaste en la cantidad o en la forma de pago, tocá Corregir: nada se borra, la venta vieja queda anulada con el motivo."
+        ayuda="Tus ventas de hoy. Si te equivocaste, tocá Corregir. Al terminar el turno, contá el efectivo que tenés y cerrá tu caja: la app te dice si cuadra."
       />
-      <div data-tour="totales" className="grid grid-cols-3 gap-2.5">
+      {/* Cierre a ciegas: el cajero no ve cuánto efectivo debería tener; lo cuenta al final */}
+      <div data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <Dato titulo="Ventas" valor={totales.ventas} />
         <Dato titulo="Fotos" valor={totales.fotos} />
-        <Dato titulo="Total" valor={fmtCRC(totales.total)} color={textoVerde} pequeño />
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Dato titulo="Efectivo" valor={fmtCRC(totales.efectivo)} pequeño />
-        <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
+        <div className="col-span-2 sm:col-span-1">
+          <Dato titulo="Cobrado por SINPE" valor={fmtCRC(totales.sinpe)} color={textoVerde} />
+        </div>
       </div>
       <EstadoSync />
+      {idsTurnos.map((id) => (
+        <CerrarCaja
+          key={id}
+          turnoId={id}
+          nombreTurno={nombreTurno(id)}
+          cierre={cierres.find((c) => c.turno_id === id)}
+          porSubir={turnosHoy.get(id) ?? 0}
+          sinSenal={!isOnline}
+        />
+      ))}
       {isLoading && ventas.length === 0 ? (
         <div className={cn(panelClass, "h-40 animate-pulse")} />
       ) : ventas.length === 0 ? (

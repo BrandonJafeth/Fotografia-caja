@@ -36,16 +36,14 @@ export function VigilanteSesion() {
     if (!perfilId) return
     const t = window.setInterval(() => {
       const { perfil: p, accesoCerrado } = useSesionStore.getState()
-      if (accesoCerrado) return
-      if (p && !perfilVigente(p)) {
-        void sacar()
+      if (navigator.onLine) {
+        // con señal manda el servidor (puede que le hayan alargado el acceso)
+        void revisarPerfil().then((ok) => {
+          if (!ok && !useSesionStore.getState().accesoCerrado) void sacar()
+        })
         return
       }
-      if (navigator.onLine) {
-        void revisarPerfil().then((ok) => {
-          if (!ok) void sacar()
-        })
-      }
+      if (!accesoCerrado && p && !perfilVigente(p)) void sacar()
     }, 60_000)
     return () => window.clearInterval(t)
   }, [perfilId])

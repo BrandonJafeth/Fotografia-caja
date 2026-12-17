@@ -280,6 +280,24 @@ export type Database = {
           },
         ]
       }
+      cierres_caja: {
+        Row: {
+          id: string
+          turno_id: string
+          lugar_id: string
+          cajero_id: string
+          efectivo_contado: number
+          efectivo_esperado: number
+          sinpe: number
+          ventas: number
+          diferencia: number
+          nota: string | null
+          creado_en: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       gastos: {
         Row: {
           id: string
@@ -367,6 +385,18 @@ export type Database = {
         Args: { p_lugar: string }
         Returns: boolean
       }
+      cerrar_caja: {
+        Args: { p_turno: string; p_efectivo: number; p_nota?: string | null }
+        Returns: Database["public"]["Tables"]["cierres_caja"]["Row"]
+      }
+      nota_cierre: {
+        Args: { p_turno: string; p_nota: string }
+        Returns: undefined
+      }
+      reabrir_cierre: {
+        Args: { p_cierre: string }
+        Returns: undefined
+      }
       corregir_venta: {
         Args: {
           p_venta: string
@@ -442,6 +472,7 @@ export type Evento = Tables<"eventos">
 export type Turno = Tables<"turnos">
 export type Venta = Tables<"ventas">
 export type Gasto = Tables<"gastos">
+export type CierreCaja = Tables<"cierres_caja">
 export type Rol = Enums<"rol_usuario">
 export type MetodoPago = Enums<"metodo_pago">
 export type ModoExtra = Enums<"modo_extra">

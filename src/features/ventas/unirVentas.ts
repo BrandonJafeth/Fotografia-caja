@@ -94,7 +94,11 @@ export function unirVentas(
   // Una corrección/anulación por subir marca la venta (subida o todavía en la cola) como anulada
   const marcar = (v: VentaVista): VentaVista =>
     porVenta.has(v.id) && !v.anulada ? { ...v, anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true } : v
-  return [...locales, ...remotas].map(marcar).sort((a, b) => b.vendida_en.localeCompare(a.vendida_en))
+  // La corregida conserva la hora de la original: a igual hora, la vigente va arriba
+  // (si no, el orden queda al azar y parece que la corrección "solo anuló")
+  return [...locales, ...remotas]
+    .map(marcar)
+    .sort((a, b) => b.vendida_en.localeCompare(a.vendida_en) || Number(a.anulada) - Number(b.anulada))
 }
 
 export function calcularTotales(ventas: VentaVista[]): Totales {
@@ -118,3 +122,7 @@ export function calcularTotales(ventas: VentaVista[]): Totales {
 export function sePuedeCorregir(v: VentaVista) {
   return !v.anulada && !v.corrigiendo && v.estado !== "error"
 }
+
+/** La venta se anuló porque se corrigió (hay otra que la reemplaza), no se anuló sin más. */
+export const fueCorregida = (v: Pick<VentaVista, "anulada" | "motivo_anulacion" | "corrigiendo">) =>
+  v.anulada && (!!v.corrigiendo || (v.motivo_anulacion ?? "").startsWith("Corregida"))

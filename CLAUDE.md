@@ -29,7 +29,8 @@ src/
 │   ├── corte/           # Corte de papel (estado_corte / registrar_corte)
 │   ├── eventos/         # Eventos y turnos
 │   ├── gastos/
-│   ├── reports/         # reporte_eventos + gráficos + texto para WhatsApp
+│   ├── reports/         # reporte_eventos, períodos (día/semana/mes), barras por evento, texto para WhatsApp
+│   ├── caja/            # cierre de caja a ciegas del cajero (003)
 │   ├── accesos/         # crear-acceso (Edge Function) + desactivar perfiles
 │   ├── lugares/         # Lugares, paquetes y precios (super admin)
 │   ├── superadmin/      # Panel global, Encargados, Ver como cada rol, Cómo entrar
@@ -52,6 +53,13 @@ supabase/
 - Ventas nunca se borran ni se editan en el sitio (ni en la cola): corregir/anular va por la cola como op `correccion`
   → rpc `corregir_venta` (anula la vieja con motivo y crea la nueva). Si la venta aún no subió, sube primero.
   Requiere `supabase/migrations/002_corregir_ventas_y_vencidos.sql` (la corre el dueño a mano).
+- Cierre de caja a ciegas (`features/caja`): el cajero no ve total ni efectivo, solo ventas, fotos y SINPE; al final cuenta el efectivo
+  → rpc `cerrar_caja` (una vez por turno; el servidor calcula lo esperado) y `nota_cierre`. Encargado/super admin ven `cierres_caja`
+  en Ventas y pueden `reabrir_cierre`. Requiere `supabase/migrations/003_cierre_de_caja.sql` (la corre el dueño a mano).
+- Accesos se ajustan sin crear otro usuario (`EditarAcceso`): vencimiento (máx. 7 días), nombre, reactivar. PIN perdido = PIN nuevo vía
+  Edge Function `crear-acceso` con `{ accion: "nuevo_pin", perfil_id }` (redeploy de la función). Con señal, el vencimiento lo decide el servidor.
+- Listas de Supabase de más de 1000 filas: usar `traerTodo()` (`shared/lib/traerTodo.ts`); en pantalla, `useDeAPoco` + `VerMas`.
+- Cada pantalla: `PageHeader` con `ayuda` (explicación) y botón Recorrido; pasos en `recorrido.ts` por ruta, anclas `data-tour`.
 - Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
 - Menú: `enMenu` en `permisos.ts` deja corto el menú del super admin; lo demás se abre desde el Resumen.
   Recorrido guiado (driver.js, carga diferida) en `shared/components/recorrido`, pasos por `data-tour`.

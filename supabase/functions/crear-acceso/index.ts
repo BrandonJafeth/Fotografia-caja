@@ -1,6 +1,8 @@
 // Edge Function: crear-acceso
 // Crea un usuario con usuario + PIN de 6 dígitos para cajero/impresor (temporal)
 // o encargado (solo super admin). Lo llama la app con la sesión del que crea el acceso.
+// Con { accion: "nuevo_pin", perfil_id } genera otro PIN para un acceso que ya existe
+// (el PIN no se guarda legible en ningún lado, así que "volver a verlo" = darle uno nuevo).
 //
 // Secrets necesarios (supabase secrets set ...):
 //   ACCESO_DOMINIO   dominio para los correos internos, ej. acceso.fotos.tudominio.com
@@ -65,8 +67,24 @@ Deno.serve(async (req) => {
   }
 
   // 2) Datos del acceso
-  let body: { nombre?: string; rol?: Rol; lugar_id?: string; horas?: number };
+  let body: { accion?: "crear" | "nuevo_pin"; perfil_id?: string; nombre?: string; rol?: Rol; lugar_id?: string; horas?: number };
   try { body = await req.json(); } catch { return json({ error: "Datos inválidos" }, 400); }
+
+  // 2b) Nuevo PIN para un acceso existente (mismo usuario, el PIN anterior deja de servir)
+  if (body.accion === "nuevo_pin") {
+    if (!body.perfil_id) return json({ error: "Falta el acceso" }, 400);
+    const { data: destino } = await admin
+      .from("perfiles").select("id, usuario, rol, lugar_id, expira_en")
+      .eq("id", body.perfil_id).maybeSingle();
+    if (!destino || destino.rol === "super_admin") return json({ error: "Acceso no encontrado" }, 404);
+    if (creador.rol === "encargado" && (destino.lugar_id !== creador.lugar_id || !["cajero", "impresor"].includes(destino.rol))) {
+      return json({ error: "Solo podés cambiar el PIN de cajeros e impresores de tu lugar" }, 403);
+    }
+    const pinNuevo = digitos(6);
+    const { error: errPin } = await admin.auth.admin.updateUserById(destino.id, { password: pinNuevo });
+    if (errPin) return json({ error: `No se pudo cambiar el PIN: ${errPin.message}` }, 500);
+    return json({ usuario: destino.usuario, pin: pinNuevo, rol: destino.rol, lugar_id: destino.lugar_id, expira_en: destino.expira_en, nuevo_pin: true });
+  }
 
   const nombre = (body.nombre ?? "").trim();
   const rol = body.rol;

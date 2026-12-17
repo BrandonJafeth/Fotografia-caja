@@ -19,6 +19,7 @@ import { OperacionesConError } from "../components/OperacionesConError"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 import { VerMas } from "@/shared/components/app/VerMas"
 import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
+import { CierresTurno } from "@/features/caja/components/CierresTurno"
 
 export default function VentasPage() {
   const lugarActivo = useLugarActivo()
@@ -63,16 +64,19 @@ export default function VentasPage() {
       ) : (
         <>
           <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
-          <div data-tour="totales" className="grid grid-cols-3 gap-2.5">
+          <div data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <Dato titulo="Ventas" valor={totales.ventas} />
             <Dato titulo="Fotos" valor={totales.fotos} />
-            <Dato titulo="Total" valor={fmtCRC(totales.total)} color={textoVerde} pequeño />
+            <div className="col-span-2 sm:col-span-1">
+              <Dato titulo="Total del turno" valor={fmtCRC(totales.total)} color={textoVerde} />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <Dato titulo="Efectivo" valor={fmtCRC(totales.efectivo)} pequeño />
             <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
           </div>
           <EstadoSync />
+          {turnoId && <CierresTurno turnoId={turnoId} lugarId={lugarActivo} />}
 
           {isLoading && ventas.length === 0 ? (
             <div className={cn(panelClass, "h-40 animate-pulse")} />

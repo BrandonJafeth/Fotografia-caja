@@ -35,7 +35,9 @@ export function ResultadoAcceso({ acceso, onCerrar }: { acceso: AccesoCreado; on
       aria-label="Acceso creado"
       className="rounded-2xl border border-primary/60 bg-card p-5 text-center ring-1 ring-inset ring-primary/20 animate-in fade-in zoom-in-95 duration-300"
     >
-      <p className="text-sm font-medium text-muted-foreground">Acceso de {NOMBRE_ROL[acceso.rol].toLowerCase()} listo</p>
+      <p className="text-sm font-medium text-muted-foreground">
+        {acceso.nuevo_pin ? "PIN nuevo" : `Acceso de ${NOMBRE_ROL[acceso.rol].toLowerCase()} listo`}
+      </p>
 
       <p className="mt-4 text-xs font-medium text-muted-foreground">Usuario</p>
       <p className="titular select-all text-3xl text-foreground">{acceso.usuario}</p>
@@ -56,7 +58,9 @@ export function ResultadoAcceso({ acceso, onCerrar }: { acceso: AccesoCreado; on
       <p className="mt-4 text-sm text-foreground/85">
         {acceso.expira_en ? `Vence ${fmtVence(acceso.expira_en)}` : "No vence"}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">El PIN no se vuelve a mostrar. Copialo o mandalo ahora.</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {acceso.nuevo_pin ? "El PIN anterior ya no sirve. " : ""}Mandalo ahora. Si se pierde, tocá el acceso en la lista y “Nuevo PIN”.
+      </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button type="button" className={botonSecundario} onClick={copiar}>

@@ -71,7 +71,8 @@ const PASOS: Record<string, Paso[]> = {
   ],
   "/app/mis-ventas": [
     EXPLICACION,
-    { en: "totales", titulo: "Lo de hoy", texto: "Cuántas ventas y fotos llevás, y cuánto en efectivo y SINPE. Sirve para cuadrar la caja.", lado: "bottom" },
+    { en: "totales", titulo: "Lo de hoy", texto: "Cuántas ventas y fotos llevás, y lo cobrado por SINPE (esa plata ya está en la cuenta).", lado: "bottom" },
+    { en: "cerrar-caja", titulo: "Cerrar tu caja", texto: "Al terminar, contá el efectivo y escribilo. La app te dice si cuadra; si no, explicás qué pasó.", lado: "top" },
     { en: "lista-ventas", titulo: "Cada venta", texto: "Si una está mal, tocá Corregir. Nada se borra: la vieja queda anulada con el motivo.", lado: "top" },
     PENDIENTES,
   ],
@@ -79,6 +80,7 @@ const PASOS: Record<string, Paso[]> = {
     EXPLICACION,
     TURNO,
     { en: "totales", titulo: "Totales del turno", texto: "Ventas, fotos y plata del turno elegido. Las anuladas no cuentan.", lado: "bottom" },
+    { en: "cierres-caja", titulo: "Cierres de caja", texto: "Cuánto efectivo entregó cada cajero y si cuadró. Si se equivocó al escribir, “Que vuelva a contar”.", lado: "top" },
     { en: "lista-ventas", titulo: "Corregir o anular", texto: "Corregir cambia fotos o forma de pago. Anular pide un motivo. Siempre queda el registro.", lado: "top" },
     LUGAR,
   ],

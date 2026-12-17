@@ -96,11 +96,14 @@ export async function cerrarSesionSegura(mensaje: string = MENSAJE_VENCIDO): Pro
 export async function revisarPerfil(): Promise<boolean> {
   const actual = useSesionStore.getState().perfil
   if (!actual) return false
-  if (!perfilVigente(actual)) return false
   try {
+    // Con señal manda el servidor: si le alargaron el acceso, la hora guardada en el
+    // teléfono está vieja y no hay que sacarlo por ella.
     const perfil = await obtenerPerfil(actual.id)
     if (!perfil || !perfilVigente(perfil)) return false
     useSesionStore.getState().setPerfil(perfil)
+    // le dieron más tiempo: se reabre la caja si se había cerrado
+    if (useSesionStore.getState().accesoCerrado) useSesionStore.setState({ accesoCerrado: false })
     if (perfil.lugar_id) {
       const lugar = await obtenerLugar(perfil.lugar_id)
       if (lugar) useSesionStore.setState({ lugar })
@@ -108,6 +111,6 @@ export async function revisarPerfil(): Promise<boolean> {
     return true
   } catch {
     // sin señal: se confía en lo guardado
-    return true
+    return perfilVigente(actual)
   }
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
+import { ChevronRight, KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
@@ -13,6 +13,7 @@ import type { Perfil } from "@/shared/types/database.types"
 import { cn } from "@/shared/utils"
 import { useCambiarActivo, useCrearAcceso, usePerfiles } from "../hooks/useAccesos"
 import type { AccesoCreado, NuevoAcceso } from "../services/accesos.service"
+import { EditarAcceso } from "../components/EditarAcceso"
 import { ResultadoAcceso } from "../components/ResultadoAcceso"
 import { fmtVence, vencido } from "../utils"
 import { VerMas } from "@/shared/components/app/VerMas"
@@ -107,6 +108,8 @@ export default function AccesosPage() {
   const cambiar = useCambiarActivo()
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
   const [desactivar, setDesactivar] = useState<Perfil | null>(null)
+  const [editando, setEditando] = useState<Perfil | null>(null)
+  const puedeEditar = (p: Perfil) => p.id !== miId && (miRol === "super_admin" || p.rol !== "encargado")
   const nombreLugar = (id: string | null) => lugares.find((l) => l.id === id)?.nombre ?? ""
 
   return (
@@ -127,25 +130,38 @@ export default function AccesosPage() {
             const vencio = vencido(p)
             const inactivo = !p.activo || vencio
             return (
-              <li key={p.id} className={cn("flex items-center gap-3 px-4 py-3", inactivo && "apagado")}>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-foreground">
-                    {p.nombre} <span className="font-normal text-muted-foreground">· {NOMBRE_ROL[p.rol]}</span>
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {p.usuario}
-                    {!lugarActivo && p.lugar_id ? ` · ${nombreLugar(p.lugar_id)}` : ""}
-                    {" · "}
-                    {!p.activo ? "Desactivado" : vencio ? "Vencido" : p.expira_en ? `vence ${fmtVence(p.expira_en)}` : "no vence"}
-                  </p>
-                </div>
-                {p.activo && !vencio && p.id !== miId && (miRol === "super_admin" || p.rol !== "encargado") && (
+              <li key={p.id} className={cn("flex items-center gap-1 py-1 pl-1 pr-2", inactivo && "apagado")}>
+                <button
+                  type="button"
+                  disabled={!puedeEditar(p)}
+                  onClick={() => setEditando(p)}
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-left transition enabled:hover:bg-accent"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-foreground">
+                      {p.nombre} <span className="font-normal text-muted-foreground">· {NOMBRE_ROL[p.rol]}</span>
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {p.usuario}
+                      {!lugarActivo && p.lugar_id ? ` · ${nombreLugar(p.lugar_id)}` : ""}
+                      {" · "}
+                      {!p.activo ? "Desactivado" : vencio ? "Vencido" : p.expira_en ? `vence ${fmtVence(p.expira_en)}` : "no vence"}
+                    </span>
+                  </span>
+                  {puedeEditar(p) && (
+                    <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-acento">
+                      Ajustar <ChevronRight className="size-4" />
+                    </span>
+                  )}
+                </button>
+                {p.activo && !vencio && puedeEditar(p) && (
                   <button
                     type="button"
                     onClick={() => setDesactivar(p)}
-                    className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                    aria-label={`Desactivar a ${p.nombre}`}
+                    className="flex min-h-10 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-destructive hover:bg-destructive/10"
                   >
-                    <UserX className="size-4" /> Desactivar
+                    <UserX className="size-4" /> <span className="max-sm:sr-only">Desactivar</span>
                   </button>
                 )}
               </li>
@@ -154,6 +170,14 @@ export default function AccesosPage() {
         </ul>
       )}
       <VerMas quedan={lista.quedan} onClick={lista.verMas} />
+      <EditarAcceso
+        perfil={editando}
+        onCerrar={() => setEditando(null)}
+        onPinNuevo={(a) => {
+          setCreado(a)
+          window.scrollTo({ top: 0, behavior: "smooth" })
+        }}
+      />
 
       <ConfirmModal
         open={!!desactivar}

@@ -1,64 +1,53 @@
 import { useMemo, useState } from "react"
-import { Send, Share2, TrendingUp } from "lucide-react"
+import { CalendarRange, ChevronLeft, ChevronRight, Send, Share2, TrendingUp } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
-import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass, pildora, textoNaranja, textoVerde } from "@/shared/components/app/estilos"
+import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
+import { botonPrimario, botonSecundario, campoClass, panelClass, pildora, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtFecha, hoyISO } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
-import { SummaryCards } from "../components/SummaryCards"
-import { SalesChart } from "../components/SalesChart"
+import { EventosBarras } from "../components/EventosBarras"
 import { useReporte } from "../hooks/useReporte"
+import { calcularPeriodo, type Modo } from "../utils/periodo"
 import { resumir, textoReporte, urlWhatsApp } from "../utils/textoReporte"
 
-type Preset = "hoy" | "7d" | "mes" | "mes-pasado" | "personalizado"
-
-function rango(preset: Preset, desde: string, hasta: string): [string, string] {
-  const hoy = new Date()
-  if (preset === "hoy") return [hoyISO(hoy), hoyISO(hoy)]
-  if (preset === "7d") {
-    const d = new Date(hoy)
-    d.setDate(d.getDate() - 6)
-    return [hoyISO(d), hoyISO(hoy)]
-  }
-  if (preset === "mes") return [hoyISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), hoyISO(hoy)]
-  if (preset === "mes-pasado") {
-    return [hoyISO(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)), hoyISO(new Date(hoy.getFullYear(), hoy.getMonth(), 0))]
-  }
-  return [desde, hasta]
-}
-
-const PRESETS: [Preset, string][] = [
-  ["hoy", "Hoy"],
-  ["7d", "7 días"],
-  ["mes", "Este mes"],
-  ["mes-pasado", "Mes pasado"],
-  ["personalizado", "Fechas"],
+const MODOS: [Modo, string][] = [
+  ["dia", "Día"],
+  ["semana", "Semana"],
+  ["mes", "Mes"],
 ]
+
+/** Una línea de la cuenta: Vendido / − Papel / − Gastos. */
+function Linea({ signo, titulo, detalle, valor, color }: { signo?: string; titulo: string; detalle?: string; valor: string; color?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <p className="min-w-0 text-foreground">
+        {signo && <span className="mr-1.5 inline-block w-3 text-muted-foreground">{signo}</span>}
+        {titulo}
+        {detalle && <span className="ml-1.5 text-xs text-muted-foreground">{detalle}</span>}
+      </p>
+      <p className={cn("cifra shrink-0 font-semibold", color ?? "text-foreground")}>{valor}</p>
+    </div>
+  )
+}
 
 export default function ReportesPage() {
   const lugarActivo = useLugarActivo()
   const { data: lugares = [] } = useLugares()
-  const [preset, setPreset] = useState<Preset>("mes")
+  const [modo, setModo] = useState<Modo>("mes")
+  const [atras, setAtras] = useState(0)
+  const [conFechas, setConFechas] = useState(false)
   const [desdeP, setDesdeP] = useState(hoyISO)
   const [hastaP, setHastaP] = useState(hoyISO)
-  const [desde, hasta] = rango(preset, desdeP, hastaP)
+  const p = calcularPeriodo(modo, atras)
+  const [desde, hasta] = conFechas ? [desdeP, hastaP] : [p.desde, p.hasta]
 
   const { data: filas = [], isLoading, isError } = useReporte(desde, hasta, lugarActivo)
   const r = useMemo(() => resumir(filas), [filas])
-  const datosGrafico = useMemo(
-    () =>
-      [...filas].reverse().map((f) => ({
-        label: f.evento.length > 12 ? `${f.evento.slice(0, 11)}…` : f.evento,
-        income: f.ventas_total,
-        expenses: f.gastos + f.costo_papel,
-      })),
-    [filas],
-  )
-
   const nombreLugar = lugarActivo ? (lugares.find((l) => l.id === lugarActivo)?.nombre ?? "Lugar") : "Todos los lugares"
   const periodo = desde === hasta ? fmtFecha(desde) : `${fmtFecha(desde)} al ${fmtFecha(hasta)}`
+  const sinDatos = !isLoading && !isError && filas.length === 0
 
   const enviar = async (modo: "whatsapp" | "compartir") => {
     const texto = textoReporte(`Reporte ${nombreLugar}`, periodo, filas)
@@ -79,42 +68,98 @@ export default function ReportesPage() {
     <Pagina className="max-w-5xl">
       <PageHeader
         titulo="Reportes"
-        subtitulo={`${nombreLugar} · ${periodo}`}
-        ayuda="Cuánto se vendió y cuánto se ganó en las fechas que elijas. Ganancia = lo vendido − el papel usado − los gastos. Abajo podés copiar el resumen para mandarlo por WhatsApp."
+        subtitulo={nombreLugar}
+        ayuda="Cuánto se vendió y cuánto se ganó. Elegí día, semana o mes y usá las flechas para ir hacia atrás. La ganancia ya tiene restado el papel y los gastos."
       />
 
-      <div data-tour="periodo" className={cn(panelClass, "flex flex-col gap-3 p-3")}>
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1 sm:grid-cols-5">
-          {PRESETS.map(([valor, texto]) => (
-            <button key={valor} type="button" onClick={() => setPreset(valor)} className={cn(pildora(preset === valor), "w-full")}>
-              {texto}
+      <section data-tour="periodo" aria-label="Fechas del reporte" className={cn(panelClass, "p-3")}>
+        {conFechas ? (
+          <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <Etiqueta htmlFor="desde">Desde</Etiqueta>
+                <input id="desde" type="date" value={desdeP} max={hastaP} onChange={(e) => setDesdeP(e.target.value)} className={campoClass} />
+              </div>
+              <div className="min-w-0">
+                <Etiqueta htmlFor="hasta">Hasta</Etiqueta>
+                <input id="hasta" type="date" value={hastaP} min={desdeP} onChange={(e) => setHastaP(e.target.value)} className={campoClass} />
+              </div>
+            </div>
+            <button type="button" onClick={() => setConFechas(false)} className="min-h-10 text-sm font-semibold text-acento">
+              Volver a día / semana / mes
             </button>
-          ))}
-        </div>
-        {preset === "personalizado" && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Etiqueta htmlFor="desde">Desde</Etiqueta>
-              <input id="desde" type="date" value={desdeP} max={hastaP} onChange={(e) => setDesdeP(e.target.value)} className={campoClass} />
-            </div>
-            <div>
-              <Etiqueta htmlFor="hasta">Hasta</Etiqueta>
-              <input id="hasta" type="date" value={hastaP} min={desdeP} onChange={(e) => setHastaP(e.target.value)} className={campoClass} />
-            </div>
           </div>
+        ) : (
+          <>
+            <div role="radiogroup" aria-label="Ver por" className="grid grid-cols-3 gap-1 rounded-xl bg-background p-1">
+              {MODOS.map(([valor, texto]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  role="radio"
+                  aria-checked={modo === valor}
+                  onClick={() => {
+                    setModo(valor)
+                    setAtras(0)
+                  }}
+                  className={cn(pildora(modo === valor), "w-full")}
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAtras((a) => a + 1)}
+                aria-label="Anterior"
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-foreground hover:border-primary/50"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <div className="min-w-0 flex-1 text-center" aria-live="polite">
+                <p className="titular truncate text-lg leading-tight text-foreground">{p.titulo}</p>
+                <p className="truncate text-xs text-muted-foreground">{p.detalle}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAtras((a) => Math.max(0, a - 1))}
+                disabled={!p.haySiguiente}
+                aria-label="Siguiente"
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-foreground hover:border-primary/50 disabled:invisible"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </div>
+            <button type="button" onClick={() => setConFechas(true)} className="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 text-sm font-semibold text-acento">
+              <CalendarRange className="size-4" /> Elegir otras fechas
+            </button>
+          </>
         )}
-      </div>
+      </section>
 
-      <SummaryCards totalIncome={r.ventas} totalExpenses={r.gastos + r.costoPapel} balance={r.ganancia} isLoading={isLoading} />
-
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <Dato titulo="Fotos" valor={r.fotos} />
-        <Dato titulo="Efectivo" valor={fmtCRC(r.efectivo)} color={textoVerde} pequeño />
-        <Dato titulo="SINPE" valor={fmtCRC(r.sinpe)} color={textoVerde} pequeño />
-        <Dato titulo="Papel sucio" valor={`${r.papelSucio} hojas`} pequeño />
-        <Dato titulo="Costo de papel" valor={fmtCRC(r.costoPapel)} color={textoNaranja} pequeño />
-        <Dato titulo="Gastos" valor={fmtCRC(r.gastos)} color={textoNaranja} pequeño />
-      </div>
+      {isLoading && filas.length === 0 ? (
+        <div className={cn(panelClass, "h-52 animate-pulse")} />
+      ) : sinDatos ? (
+        <Vacio icono={<TrendingUp className="size-6" />} titulo="No hubo eventos en estas fechas" texto="Probá con la flecha de la izquierda para ver fechas anteriores." />
+      ) : (
+        <section aria-label="Resumen" className={cn(panelClass, "px-4 py-3")}>
+          <Linea titulo="Vendido" detalle={`${r.fotos.toLocaleString("es-CR")} fotos`} valor={fmtCRC(r.ventas)} color={textoVerde} />
+          <Linea signo="−" titulo="Papel" detalle={r.papelSucio ? `${r.papelSucio} hojas sucias` : undefined} valor={fmtCRC(r.costoPapel)} />
+          <Linea signo="−" titulo="Gastos" valor={fmtCRC(r.gastos)} />
+          <div className="mt-1.5 flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
+            <p className="font-semibold text-foreground">
+              <span className="mr-1.5 inline-block w-3 text-muted-foreground">=</span>Ganancia
+            </p>
+            <p className={cn("titular cifra break-words text-right text-3xl", r.ganancia >= 0 ? textoVerde : "text-destructive")}>{fmtCRC(r.ganancia)}</p>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Cobrado en efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(r.efectivo)}</span>
+            <span className="mx-1.5">·</span>
+            SINPE <span className="cifra font-semibold text-foreground">{fmtCRC(r.sinpe)}</span>
+          </p>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" className={botonPrimario} disabled={filas.length === 0} onClick={() => enviar("whatsapp")}>
@@ -127,37 +172,14 @@ export default function ReportesPage() {
         )}
       </div>
 
-      <SalesChart data={datosGrafico} titulo="Por evento" isLoading={isLoading} />
-
       {isError && (
         <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive">
           No se pudo cargar el reporte. Revisá la conexión.
         </div>
       )}
 
-      {!isLoading && filas.length === 0 ? (
-        <Vacio icono={<TrendingUp className="size-6" />} titulo="No hay eventos en estas fechas" />
-      ) : (
-        <ul data-tour="por-evento" className="grid grid-cols-1 gap-2.5">
-          {filas.map((f) => (
-            <li key={f.evento_id} className={cn(panelClass, "p-4")}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-foreground">{f.evento}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {fmtFecha(f.fecha)} · {f.lugar}
-                  </p>
-                </div>
-                <p className={cn("shrink-0 text-lg font-bold", f.ganancia >= 0 ? textoVerde : textoNaranja)}>{fmtCRC(f.ganancia)}</p>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {f.fotos} fotos · {fmtCRC(f.ventas_total)} (efectivo {fmtCRC(f.efectivo)}, SINPE {fmtCRC(f.sinpe)}) · sucio {f.papel_sucio} · papel{" "}
-                {fmtCRC(f.costo_papel)} · gastos {fmtCRC(f.gastos)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      {filas.length > 0 && <EventosBarras filas={filas} />}
+
       {filas.length > 0 && (
         <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => {
           void navigator.clipboard?.writeText(textoReporte(`Reporte ${nombreLugar}`, periodo, filas)).then(() => sileo.success({ title: "Copiado", duration: 1200 }))

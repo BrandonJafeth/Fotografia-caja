@@ -15,6 +15,8 @@ export interface AccesoCreado {
   rol: Rol
   lugar_id: string
   expira_en: string | null
+  /** true si es un PIN nuevo para un acceso que ya existía */
+  nuevo_pin?: boolean
 }
 
 export async function crearAcceso(v: NuevoAcceso): Promise<AccesoCreado> {
@@ -42,4 +44,29 @@ export async function cambiarActivo(id: string, activo: boolean) {
   const { data, error } = await supabase.from("perfiles").update({ activo }).eq("id", id).select("id")
   if (error) throw error
   if (!data.length) throw new Error("Sin permiso para cambiar este acceso")
+}
+
+/** Cambios a un acceso que ya existe (las reglas de la base deciden quién puede). */
+export type CambioAcceso = Partial<Pick<Perfil, "nombre" | "expira_en" | "activo">>
+
+export async function actualizarAcceso(id: string, cambio: CambioAcceso) {
+  const { data, error } = await supabase.from("perfiles").update(cambio).eq("id", id).select("id")
+  if (error) throw error
+  if (!data.length) throw new Error("Sin permiso para cambiar este acceso")
+}
+
+/** Otro PIN para el mismo usuario (el anterior deja de servir). Pasa por la Edge Function. */
+export async function nuevoPin(perfilId: string): Promise<AccesoCreado> {
+  const { data, error } = await supabase.functions.invoke<AccesoCreado>("crear-acceso", { body: { accion: "nuevo_pin", perfil_id: perfilId } })
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const cuerpo = await error.context.json().catch(() => null)
+      // función sin actualizar: todavía no conoce "nuevo_pin" y pide nombre
+      if (cuerpo?.error?.startsWith("Nombre requerido")) throw new Error("Falta actualizar la función crear-acceso en Supabase")
+      throw new Error(cuerpo?.error ?? "No se pudo cambiar el PIN")
+    }
+    throw new Error(error.message)
+  }
+  if (!data?.pin) throw new Error("Falta actualizar la función crear-acceso en Supabase")
+  return data
 }

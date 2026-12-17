@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { OpCorreccion, OpVenta } from "@/shared/offline/outbox"
-import { calcularTotales, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
+import { calcularTotales, fueCorregida, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
 
 const servidor: VentaServidor = {
   id: "v1",
@@ -46,6 +46,18 @@ function correccion(cantidad: number, total: number): OpCorreccion {
 const delTurno = (o: { turno_id: string }) => o.turno_id === "t1"
 
 describe("unirVentas", () => {
+  it("ya subida la corrección: la vigente va arriba de la corregida aunque tengan la misma hora", () => {
+    // el servidor puede devolverlas en cualquier orden (mismo vendida_en, desempata por id)
+    const vieja = { ...servidor, id: "zzz", anulada: true, motivo_anulacion: "Corregida: antes 3 fotos, efectivo" }
+    const nueva = { ...servidor, id: "aaa", cantidad: 2, total: 5000 }
+    for (const orden of [[vieja, nueva], [nueva, vieja]]) {
+      const lista = unirVentas(orden, [], [], () => true)
+      expect(lista.map((v) => v.id)).toEqual(["aaa", "zzz"])
+    }
+    expect(fueCorregida(vieja)).toBe(true)
+    expect(fueCorregida({ ...vieja, motivo_anulacion: "Se registró dos veces (antes 3 fotos, efectivo)" })).toBe(false)
+  })
+
   it("junta servidor y cola sin duplicar", () => {
     const ventas = unirVentas([servidor, { ...servidor, id: "v2" }], [pendiente], [], delTurno)
     expect(ventas.map((v) => v.id).sort()).toEqual(["v1", "v2"])

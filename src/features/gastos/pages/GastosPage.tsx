@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Clock3, Loader2, Minus, Plus, Trash2, Wallet } from "lucide-react"
+import { Clock3, Loader2, Minus, Pencil, Plus, Trash2, Wallet } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useEventos } from "@/features/eventos/hooks/useEventos"
@@ -11,7 +11,8 @@ import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import { conceptoPersonal, PERSONAL, TIPOS, type Tipo } from "../conceptos"
-import { useAgregarGasto, useBorrarGasto, useGastos, type GastoVista } from "../hooks/useGastos"
+import { useAgregarGasto, useBorrarGasto, useEditarGasto, useGastos, type GastoVista } from "../hooks/useGastos"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 
 export default function GastosPage() {
   const usuarioId = useSesionStore((s) => s.perfil!.id)
@@ -34,6 +35,7 @@ export default function GastosPage() {
   const [concepto, setConcepto] = useState("")
   const [monto, setMonto] = useState("")
   const [aBorrar, setABorrar] = useState<GastoVista | null>(null)
+  const [aEditar, setAEditar] = useState<GastoVista | null>(null)
 
   const esPersonal = !!PERSONAL[tipo]
   const valor = Number(monto) || 0
@@ -202,9 +204,14 @@ export default function GastosPage() {
                   </div>
                   <span className="font-bold tabular-nums text-foreground">{fmtCRC(g.monto)}</span>
                   {g.estado === "subido" && (
-                    <button type="button" onClick={() => setABorrar(g)} aria-label="Borrar gasto" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
-                      <Trash2 className="size-4" />
-                    </button>
+                    <div className="flex shrink-0">
+                      <button type="button" onClick={() => setAEditar(g)} aria-label={`Editar ${g.concepto}`} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+                        <Pencil className="size-4" />
+                      </button>
+                      <button type="button" onClick={() => setABorrar(g)} aria-label={`Borrar ${g.concepto}`} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -212,6 +219,8 @@ export default function GastosPage() {
           )}
         </>
       )}
+
+      <EditarGasto gasto={aEditar} onCerrar={() => setAEditar(null)} />
 
       <ConfirmModal
         open={!!aBorrar}
@@ -231,5 +240,56 @@ export default function GastosPage() {
         variant="destructive"
       />
     </Pagina>
+  )
+}
+
+/** Corregir monto o concepto de un gasto ya anotado. */
+function EditarGasto({ gasto, onCerrar }: { gasto: GastoVista | null; onCerrar: () => void }) {
+  return (
+    <Dialog open={!!gasto} onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="rounded-2xl border-border bg-popover">
+        {gasto && <FormEditarGasto key={gasto.id} gasto={gasto} onCerrar={onCerrar} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function FormEditarGasto({ gasto, onCerrar }: { gasto: GastoVista; onCerrar: () => void }) {
+  const editar = useEditarGasto()
+  const [concepto, setConcepto] = useState(gasto.concepto)
+  const [monto, setMonto] = useState(String(gasto.monto))
+  const n = Number(monto.replace(/\D/g, "")) || 0
+  const cambio = concepto.trim() !== gasto.concepto || n !== gasto.monto
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!concepto.trim() || n <= 0) return
+    try {
+      await editar.mutateAsync({ id: gasto.id, concepto: concepto.trim(), monto: n })
+      sileo.success({ title: "Gasto corregido", duration: 1500 })
+      onCerrar()
+    } catch (err) {
+      sileo.error({ title: "No se pudo guardar", description: mensajeError(err) })
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className="grid grid-cols-1 gap-4">
+      <DialogHeader>
+        <DialogTitle className="titular text-xl">Corregir gasto</DialogTitle>
+        <DialogDescription>Antes era {fmtCRC(gasto.monto)}.</DialogDescription>
+      </DialogHeader>
+      <div className="min-w-0">
+        <Etiqueta htmlFor="eg-concepto">¿En qué se gastó?</Etiqueta>
+        <input id="eg-concepto" value={concepto} maxLength={120} onChange={(e) => setConcepto(e.target.value)} className={campoClass} />
+      </div>
+      <div className="min-w-0">
+        <Etiqueta htmlFor="eg-monto">Monto (₡)</Etiqueta>
+        <input id="eg-monto" inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))} className={campoClass} />
+      </div>
+      <button type="submit" className={botonPrimario} disabled={!cambio || !concepto.trim() || n <= 0 || editar.isPending}>
+        {editar.isPending && <Loader2 className="size-4 animate-spin" />} Guardar · {fmtCRC(n)}
+      </button>
+    </form>
   )
 }

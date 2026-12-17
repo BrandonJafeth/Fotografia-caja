@@ -2,10 +2,13 @@ import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react"
 import { fmtCRC, fmtHora } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import type { VentaVista } from "../hooks/useVentas"
+import { fueCorregida } from "../unirVentas"
 
-export function EstadoVentaBadge({ estado, anulada }: { estado: VentaVista["estado"]; anulada?: boolean }) {
+export function EstadoVentaBadge({ estado, anulada, corregida }: { estado: VentaVista["estado"]; anulada?: boolean; corregida?: boolean }) {
   if (anulada)
-    return <span className="rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-bold text-muted-foreground">Anulada</span>
+    return (
+      <span className="rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-bold text-muted-foreground">{corregida ? "Corregida" : "Anulada"}</span>
+    )
   if (estado === "subida")
     return (
       <span className="flex items-center gap-1 text-[0.7rem] font-bold text-exito">
@@ -35,10 +38,13 @@ export function VentaFila({ venta, accion }: { venta: VentaVista; accion?: React
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="font-medium uppercase">{venta.metodo === "sinpe" ? "SINPE" : "Efectivo"}</span>
-          <EstadoVentaBadge estado={venta.estado} anulada={venta.anulada} />
+          <EstadoVentaBadge estado={venta.estado} anulada={venta.anulada} corregida={fueCorregida(venta)} />
         </div>
         {venta.anulada && venta.motivo_anulacion && (
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">Motivo: {venta.motivo_anulacion}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {fueCorregida(venta) ? "Reemplazada por la de arriba · " : "Motivo: "}
+            {venta.motivo_anulacion}
+          </p>
         )}
         {venta.estado === "error" && venta.error && <p className="mt-0.5 text-xs text-destructive">{venta.error}</p>}
       </div>

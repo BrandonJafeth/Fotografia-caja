@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { Loader2, MapPin, UserCheck, UserPlus, UserX, X } from "lucide-react"
+import { ChevronRight, Loader2, MapPin, UserCheck, UserPlus, UserX, X } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { useCambiarActivo, useCrearAcceso, usePerfiles } from "@/features/accesos/hooks/useAccesos"
+import { EditarAcceso } from "@/features/accesos/components/EditarAcceso"
 import { ResultadoAcceso } from "@/features/accesos/components/ResultadoAcceso"
 import type { AccesoCreado } from "@/features/accesos/services/accesos.service"
 import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
@@ -61,6 +62,7 @@ export default function EncargadosPage() {
   const [creandoEn, setCreandoEn] = useState<string | null>(null)
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
   const [aCambiar, setACambiar] = useState<Perfil | null>(null)
+  const [editando, setEditando] = useState<Perfil | null>(null)
 
   const porLugar = useMemo(() => {
     const m = new Map<string, Perfil[]>()
@@ -120,22 +122,31 @@ export default function EncargadosPage() {
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 text-sm font-semibold text-acento">
                         {p.nombre.trim().charAt(0).toUpperCase()}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-foreground">{p.nombre}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {p.usuario} · {p.activo ? "activo" : "desactivado"}
+                      <button
+                        type="button"
+                        onClick={() => setEditando(p)}
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1 text-left transition hover:bg-accent"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-foreground">{p.nombre}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {p.usuario} · {p.activo ? "activo" : "desactivado"}
+                          </span>
                         </span>
-                      </span>
+                        <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-acento">
+                          Ajustar <ChevronRight className="size-4" />
+                        </span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setACambiar(p)}
                         className={cn(
-                          "flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition",
+                          "flex min-h-10 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold transition",
                           p.activo ? "text-destructive hover:bg-destructive/10" : "text-exito hover:bg-exito/10",
                         )}
                       >
                         {p.activo ? <UserX className="size-4" /> : <UserCheck className="size-4" />}
-                        {p.activo ? "Desactivar" : "Reactivar"}
+                        <span className="max-sm:sr-only">{p.activo ? "Desactivar" : "Reactivar"}</span>
                       </button>
                     </li>
                   ))}
@@ -159,8 +170,17 @@ export default function EncargadosPage() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Si un encargado olvida su PIN no se puede recuperar: creale uno nuevo y desactivá el anterior.
+        ¿Un encargado olvidó su PIN? Tocalo y “Darle un PIN nuevo”: sigue siendo el mismo usuario.
       </p>
+
+      <EditarAcceso
+        perfil={editando}
+        onCerrar={() => setEditando(null)}
+        onPinNuevo={(a) => {
+          setCreado(a)
+          window.scrollTo({ top: 0, behavior: "smooth" })
+        }}
+      />
 
       <ConfirmModal
         open={!!aCambiar}

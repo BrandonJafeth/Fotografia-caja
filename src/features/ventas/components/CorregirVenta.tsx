@@ -42,7 +42,9 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
 
   const { data: lugares = [] } = useLugares()
   const { data: paquetesTodos = [] } = usePaquetes(venta.lugar_id)
-  const lugar = lugares.find((l) => l.id === venta.lugar_id)
+  const lugarSesion = useSesionStore((s) => s.lugar)
+  // sin la lista (ej. sin señal), el lugar guardado en la sesión sirve para calcular el precio
+  const lugar = lugares.find((l) => l.id === venta.lugar_id) ?? (lugarSesion?.id === venta.lugar_id ? lugarSesion : undefined)
   const paquetes = paquetesTodos.filter((p) => p.activo && p.lugar_id === venta.lugar_id)
   const precio = cantidad === venta.cantidad ? venta.total : lugar ? calcularPrecio(lugar, paquetes, cantidad) : null
 
