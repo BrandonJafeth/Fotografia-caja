@@ -1,8 +1,8 @@
-import { Etiqueta } from "@/shared/components/app/Panel"
-import { campoClass } from "@/shared/components/app/estilos"
+import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { fmtFecha } from "@/shared/lib/formato"
 import type { TurnoConEvento } from "../services/eventos.service"
 
+/** Elegir turno tocándolo: abiertos primero, los demás con "Ver todos". */
 export function SelectorTurno({
   turnos,
   valor,
@@ -14,19 +14,19 @@ export function SelectorTurno({
   onCambio: (id: string) => void
   mostrarLugar?: boolean
 }) {
+  const ordenados = [...turnos].sort((a, b) => Number(b.estado === "abierto") - Number(a.estado === "abierto"))
   return (
-    <div>
-      <Etiqueta htmlFor="turno">Turno</Etiqueta>
-      <select id="turno" value={valor ?? ""} onChange={(e) => onCambio(e.target.value)} className={campoClass}>
-        {turnos.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.estado === "abierto" ? "● " : ""}
-            {t.eventos?.nombre} · {t.nombre}
-            {t.eventos ? ` (${fmtFecha(t.eventos.fecha)})` : ""}
-            {mostrarLugar && t.lugares ? ` — ${t.lugares.nombre}` : ""}
-          </option>
-        ))}
-      </select>
-    </div>
+    <ElegirLista
+      etiqueta="Turno"
+      valor={valor}
+      onCambio={onCambio}
+      opciones={ordenados.map((t) => ({
+        id: t.id,
+        titulo: `${t.eventos?.nombre ?? "Evento"} · ${t.nombre}`,
+        detalle: [t.eventos && fmtFecha(t.eventos.fecha), mostrarLugar && t.lugares?.nombre].filter(Boolean).join(" · "),
+        marca: t.estado === "abierto" ? <span className="text-exito">abierto</span> : <span className="text-muted-foreground">cerrado</span>,
+        apagada: t.estado !== "abierto",
+      }))}
+    />
   )
 }

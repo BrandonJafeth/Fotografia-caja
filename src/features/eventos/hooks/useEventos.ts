@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  actualizarEvento,
   cerrarEvento,
   crearEvento,
   crearTurno,
@@ -49,6 +50,14 @@ function useInvalidarEventos() {
 export function useCrearEvento() {
   const invalidar = useInvalidarEventos()
   return useMutation({ mutationFn: crearEvento, onSuccess: invalidar })
+}
+
+export function useActualizarEvento() {
+  const invalidar = useInvalidarEventos()
+  return useMutation({
+    mutationFn: (v: { id: string; nombre: string; fecha: string }) => actualizarEvento(v.id, { nombre: v.nombre, fecha: v.fecha }),
+    onSuccess: invalidar,
+  })
 }
 
 export function useCerrarEvento() {

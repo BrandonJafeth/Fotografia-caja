@@ -51,6 +51,11 @@ export async function crearEvento(v: { lugar_id: string; nombre: string; fecha: 
   return data
 }
 
+export async function actualizarEvento(id: string, v: { nombre: string; fecha: string }) {
+  const { error } = await supabase.from("eventos").update(v).eq("id", id)
+  if (error) throw error
+}
+
 export async function cerrarEvento(id: string, cerrado = true) {
   const { error } = await supabase.from("eventos").update({ cerrado }).eq("id", id)
   if (error) throw error

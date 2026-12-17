@@ -3,6 +3,7 @@ import { KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
+import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, campoClass, panelClass, pildora } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
@@ -67,17 +68,13 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
         {esSuper && (
           <div className="grid grid-cols-2 gap-3">
             {!lugarActivo && (
-              <div className={rolNuevo === "encargado" ? "col-span-2" : ""}>
-                <Etiqueta htmlFor="ac-lugar">Lugar</Etiqueta>
-                <select id="ac-lugar" value={lugarId} onChange={(e) => setLugarId(e.target.value)} className={campoClass} required>
-                  <option value="">Elegí</option>
-                  {lugares.filter((l) => l.activo).map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <ElegirLista
+                className="col-span-2"
+                etiqueta="Lugar"
+                valor={lugarId || null}
+                onCambio={setLugarId}
+                opciones={lugares.filter((l) => l.activo).map((l) => ({ id: l.id, titulo: l.nombre }))}
+              />
             )}
             {rolNuevo !== "encargado" && (
               <div>

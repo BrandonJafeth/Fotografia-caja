@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Ban, ListChecks, Loader2 } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo } from "@/features/auth/store/useSesionStore"
@@ -7,7 +8,7 @@ import { EstadoSync } from "@/shared/components/EstadoSync"
 import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
-import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
+import { fmtCRC, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import { useAnularVenta, useVentasTurno, type VentaVista } from "../hooks/useVentas"
 import { VentaFila } from "../components/VentaFila"
@@ -20,12 +21,13 @@ import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 export default function VentasPage() {
   const lugarActivo = useLugarActivo()
   const { data: turnos = [], isLoading: cargandoTurnos } = useTurnosRecientes(lugarActivo)
-  const [elegido, setElegido] = useState<string | null>(null)
+  // ?turno=… viene de Eventos (tocar un turno abre sus ventas)
+  const [params] = useSearchParams()
+  const [elegido, setElegido] = useState<string | null>(() => params.get("turno"))
   const turnoId = useMemo(() => {
     if (elegido && turnos.some((t) => t.id === elegido)) return elegido
     return (turnos.find((t) => t.estado === "abierto") ?? turnos[0])?.id ?? null
   }, [elegido, turnos])
-  const turno = turnos.find((t) => t.id === turnoId)
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
   const [anulando, setAnulando] = useState<VentaVista | null>(null)
@@ -55,11 +57,6 @@ export default function VentasPage() {
       ) : (
         <>
           <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
-          {turno && (
-            <p className="-mt-2 text-xs text-muted-foreground">
-              {turno.eventos && fmtFecha(turno.eventos.fecha)} · {turno.estado === "abierto" ? "Turno abierto" : "Turno cerrado"}
-            </p>
-          )}
           <div className="grid grid-cols-3 gap-2.5">
             <Dato titulo="Ventas" valor={totales.ventas} />
             <Dato titulo="Fotos" valor={totales.fotos} />

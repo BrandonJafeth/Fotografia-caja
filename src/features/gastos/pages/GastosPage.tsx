@@ -1,22 +1,25 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { Clock3, Loader2, Plus, Trash2, Wallet } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
+import { Clock3, Loader2, Minus, Plus, Trash2, Wallet } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useEventos } from "@/features/eventos/hooks/useEventos"
+import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { Dato, Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, campoClass, panelClass, pildora, textoNaranja } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
+import { conceptoPersonal, PERSONAL, TIPOS, type Tipo } from "../conceptos"
 import { useAgregarGasto, useBorrarGasto, useGastos, type GastoVista } from "../hooks/useGastos"
-
-const SUGERENCIAS = ["Impresor", "Cajero", "Transporte", "Comida"]
 
 export default function GastosPage() {
   const usuarioId = useSesionStore((s) => s.perfil!.id)
   const lugarActivo = useLugarActivo()
   const { data: eventos = [], isLoading: cargandoEventos } = useEventos(lugarActivo)
-  const [elegido, setElegido] = useState<string | null>(null)
+  // ?evento=… viene de Eventos
+  const [params] = useSearchParams()
+  const [elegido, setElegido] = useState<string | null>(() => params.get("evento"))
   const evento = useMemo(
     () => eventos.find((e) => e.id === elegido) ?? eventos.find((e) => !e.cerrado) ?? eventos[0] ?? null,
     [eventos, elegido],
@@ -25,19 +28,34 @@ export default function GastosPage() {
   const { gastos, total, isLoading } = useGastos(evento?.id ?? null)
   const agregar = useAgregarGasto()
   const borrar = useBorrarGasto()
+  const [tipo, setTipo] = useState<Tipo>("Ayudantes")
+  const [personas, setPersonas] = useState(2)
+  const [nota, setNota] = useState("")
   const [concepto, setConcepto] = useState("")
   const [monto, setMonto] = useState("")
   const [aBorrar, setABorrar] = useState<GastoVista | null>(null)
 
+  const esPersonal = !!PERSONAL[tipo]
+  const valor = Number(monto) || 0
+  const totalNuevo = esPersonal ? valor * personas : valor
+  const conceptoFinal = esPersonal ? conceptoPersonal(tipo, personas, valor, nota) : tipo === "Otro" ? concepto.trim() : concepto.trim() || tipo
+
+  const elegirTipo = (t: Tipo) => {
+    setTipo(t)
+    setPersonas(t === "Ayudantes" ? 2 : 1)
+    setConcepto("")
+    setNota("")
+  }
+
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const m = Number(monto)
-    if (!evento || !concepto.trim() || !(m > 0)) return
+    if (!evento || !conceptoFinal || !(totalNuevo > 0)) return
     try {
-      await agregar.mutateAsync({ eventoId: evento.id, lugarId: evento.lugar_id, concepto: concepto.trim(), monto: Math.round(m), usuarioId })
-      sileo.success({ title: `${concepto.trim()} · ${fmtCRC(m)}`, duration: 1500 })
-      setConcepto("")
+      await agregar.mutateAsync({ eventoId: evento.id, lugarId: evento.lugar_id, concepto: conceptoFinal, monto: Math.round(totalNuevo), usuarioId })
+      sileo.success({ title: `${conceptoFinal} · ${fmtCRC(totalNuevo)}`, duration: 1800 })
       setMonto("")
+      setNota("")
+      setConcepto("")
     } catch (err) {
       sileo.error({ title: "No se guardó el gasto", description: mensajeError(err) })
     }
@@ -45,50 +63,116 @@ export default function GastosPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Gastos" subtitulo="Por evento" />
+      <PageHeader titulo="Gastos" subtitulo="Lo que se paga en cada evento: personal, transporte, comida…" />
       {!cargandoEventos && eventos.length === 0 ? (
         <Vacio icono={<Wallet className="size-6" />} titulo="Primero creá un evento" />
       ) : (
         <>
-          <div>
-            <Etiqueta htmlFor="evento">Evento</Etiqueta>
-            <select id="evento" value={evento?.id ?? ""} onChange={(e) => setElegido(e.target.value)} className={campoClass}>
-              {eventos.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.nombre} ({fmtFecha(ev.fecha)}){!lugarActivo && ev.lugares ? ` — ${ev.lugares.nombre}` : ""}
-                  {ev.cerrado ? " · cerrado" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
+          <ElegirLista
+            etiqueta="Evento"
+            valor={evento?.id ?? null}
+            onCambio={setElegido}
+            visibles={4}
+            opciones={eventos.map((ev) => ({
+              id: ev.id,
+              titulo: ev.nombre,
+              detalle: [fmtFecha(ev.fecha), !lugarActivo && ev.lugares?.nombre].filter(Boolean).join(" · "),
+              marca: ev.cerrado ? <span className="text-muted-foreground">cerrado</span> : <span className="text-exito">abierto</span>,
+              apagada: ev.cerrado,
+            }))}
+          />
 
           <Panel>
-            <form onSubmit={enviar} className="grid gap-3">
+            <form onSubmit={enviar} className="grid grid-cols-1 gap-4">
               <div>
-                <Etiqueta htmlFor="concepto">Concepto</Etiqueta>
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {SUGERENCIAS.map((s) => (
-                    <button key={s} type="button" onClick={() => setConcepto(s)} className={cn(pildora(concepto === s), "border border-border py-1.5")}>
-                      {s}
+                <p className="mb-1.5 text-sm font-medium text-foreground/80">¿Qué se pagó?</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {TIPOS.map((t) => (
+                    <button key={t} type="button" onClick={() => elegirTipo(t)} className={cn(pildora(tipo === t), "border border-border px-2 py-2.5")}>
+                      {t}
                     </button>
                   ))}
                 </div>
-                <input id="concepto" value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="ej. Transporte" className={campoClass} required />
               </div>
-              <div>
-                <Etiqueta htmlFor="monto">Monto (₡)</Etiqueta>
-                <input
-                  id="monto"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={monto}
-                  onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))}
-                  placeholder="0"
-                  className={cn(campoClass, "text-xl font-bold")}
-                  required
-                />
+
+              {esPersonal ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <p className="mb-1.5 text-sm font-medium text-foreground/80">¿Cuántas personas?</p>
+                      <div className="flex items-center justify-between rounded-xl border border-input bg-background p-1">
+                        <button
+                          type="button"
+                          aria-label="Una persona menos"
+                          disabled={personas <= 1}
+                          onClick={() => setPersonas((n) => Math.max(1, n - 1))}
+                          className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
+                        >
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="cifra text-xl font-bold text-foreground">{personas}</span>
+                        <button
+                          type="button"
+                          aria-label="Una persona más"
+                          disabled={personas >= 50}
+                          onClick={() => setPersonas((n) => Math.min(50, n + 1))}
+                          className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <Etiqueta htmlFor="monto">{personas > 1 ? "Pago a cada uno (₡)" : "Pago (₡)"}</Etiqueta>
+                      <input
+                        id="monto"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={monto}
+                        onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))}
+                        placeholder="0"
+                        className={cn(campoClass, "text-xl font-bold")}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Etiqueta htmlFor="nota">Nombres o nota (opcional)</Etiqueta>
+                    <input id="nota" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="ej. Juan, Ana, Luis" className={campoClass} />
+                  </div>
+                </>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <Etiqueta htmlFor="concepto">{tipo === "Otro" ? "¿Qué fue?" : "Detalle (opcional)"}</Etiqueta>
+                    <input
+                      id="concepto"
+                      value={concepto}
+                      onChange={(e) => setConcepto(e.target.value)}
+                      placeholder={tipo === "Otro" ? "ej. Marcos para fotos" : tipo}
+                      className={campoClass}
+                    />
+                  </div>
+                  <div>
+                    <Etiqueta htmlFor="monto">Monto (₡)</Etiqueta>
+                    <input
+                      id="monto"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={monto}
+                      onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))}
+                      placeholder="0"
+                      className={cn(campoClass, "text-xl font-bold")}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-baseline justify-between gap-3 rounded-xl bg-background px-3.5 py-2.5">
+                <span className="min-w-0 truncate text-sm text-muted-foreground">{conceptoFinal || "—"}</span>
+                <span className="cifra shrink-0 text-lg font-bold text-foreground">{fmtCRC(totalNuevo)}</span>
               </div>
-              <button type="submit" className={botonPrimario} disabled={!evento || agregar.isPending || !concepto.trim() || !(Number(monto) > 0)}>
+
+              <button type="submit" className={botonPrimario} disabled={!evento || agregar.isPending || !conceptoFinal || !(totalNuevo > 0)}>
                 {agregar.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Agregar gasto
               </button>
             </form>
