@@ -85,6 +85,13 @@ Tailwind v4 (`@tailwindcss/vite`), shadcn/ui en `shared/components/ui`, helpers 
 Neutro gris/blanco, Poppins, WCAG AA (ver `DESIGN.md`): usar tokens (`bg-card`, `text-acento`, `text-exito`, `text-aviso`, `text-destructive`, `btn-primario`), nunca hex sueltos. Títulos `.titular`, montos `.cifra`. Mobile-first, oscuro por defecto.
 Toasts con `sileo`. Alias `@` → `src/`.
 
+## Deploy (Cloudflare Pages)
+
+Build `npm run build`, salida `dist`, Node 22 (`.node-version`). Sin `404.html` → Pages sirve `index.html` en rutas (SPA).
+`public/_headers`: sin caché para `sw.js`/`index.html`/manifest, CSP (`connect-src` solo self + `*.supabase.co`), noindex.
+Si se agrega un servicio externo (fetch, imágenes, fuentes), sumarlo al CSP o se bloquea. `main.tsx` muestra aviso si faltan variables `VITE_*`.
+`vercel.json` queda solo como alternativa.
+
 ## Env
 
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ACCESO_DOMINIO` (correo interno `usuario@dominio`).
