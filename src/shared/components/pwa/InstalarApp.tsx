@@ -77,9 +77,15 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
         </ol>
       )}
 
-      {ios && (
+      {ios ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          Sin instalarla, el iPhone puede borrar las ventas guardadas sin señal si la página no se abre por unos días.
+          Al abrirla desde el ícono, entrá otra vez con tu usuario y PIN: el iPhone no pasa la sesión de Safari a la app. Si tenés ventas sin subir, subilas
+          antes. Sin instalarla, el iPhone puede borrar las ventas guardadas sin señal si la página no se abre por unos días.
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          ¿Se queda en “Instalando…”? Revisá que Chrome tenga permiso de crear accesos directos (Ajustes → Apps → Chrome → Permisos) y que Play Store
+          esté al día.
         </p>
       )}
     </aside>
