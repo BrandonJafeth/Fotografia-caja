@@ -18,6 +18,7 @@ export function SelectorTurno({
   return (
     <ElegirLista
       etiqueta="Turno"
+      tour="elegir-turno"
       valor={valor}
       onCambio={onCambio}
       opciones={ordenados.map((t) => ({

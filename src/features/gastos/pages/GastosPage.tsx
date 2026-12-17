@@ -63,12 +63,16 @@ export default function GastosPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Gastos" subtitulo="Lo que se paga en cada evento: personal, transporte, comida…" />
+      <PageHeader
+        titulo="Gastos"
+        ayuda="Anotá lo que se paga en cada evento: ayudantes, impresor, transporte, comida… Si son varias personas, poné cuántas y cuánto a cada una; la app saca el total. Los gastos se restan de lo vendido para calcular la ganancia."
+      />
       {!cargandoEventos && eventos.length === 0 ? (
         <Vacio icono={<Wallet className="size-6" />} titulo="Primero creá un evento" />
       ) : (
         <>
           <ElegirLista
+            tour="elegir-evento"
             etiqueta="Evento"
             valor={evento?.id ?? null}
             onCambio={setElegido}
@@ -83,7 +87,7 @@ export default function GastosPage() {
           />
 
           <Panel>
-            <form onSubmit={enviar} className="grid grid-cols-1 gap-4">
+            <form onSubmit={enviar} data-tour="form-gasto" className="grid grid-cols-1 gap-4">
               <div>
                 <p className="mb-1.5 text-sm font-medium text-foreground/80">¿Qué se pagó?</p>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -185,7 +189,7 @@ export default function GastosPage() {
           ) : gastos.length === 0 ? (
             <Vacio titulo="Sin gastos en este evento" />
           ) : (
-            <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
+            <ul data-tour="lista-gastos" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
               {gastos.map((g) => (
                 <li key={g.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">

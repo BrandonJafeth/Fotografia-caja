@@ -33,11 +33,11 @@ function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarL
           {mostrarLugar && <p className="text-sm text-muted-foreground">{turno.lugares?.nombre}</p>}
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <div>
-          <p className="text-xs text-muted-foreground">Ventas</p>
-          <p className={cn("text-lg font-bold", textoVerde)}>{fmtCRC(totales.total)}</p>
-          <p className="text-xs text-muted-foreground">{totales.ventas} ventas</p>
+      {/* El monto va en su propia fila: con millones no cabe en un tercio del ancho */}
+      <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+        <div className="col-span-2 min-w-0">
+          <p className="text-xs text-muted-foreground">Vendido · {totales.ventas} ventas</p>
+          <p className={cn("cifra break-words text-2xl font-bold", textoVerde)}>{fmtCRC(totales.total)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Fotos</p>
@@ -80,7 +80,10 @@ export default function InicioPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Inicio" />
+      <PageHeader
+        titulo="Inicio"
+        ayuda="Acá ves los turnos abiertos de tu lugar y cuánto se ha vendido. Desde acá entrás a vender, a ver las ventas o a cerrar el turno con el corte de papel."
+      />
       <OperacionesConError />
 
       {isLoading && turnos.length === 0 ? (
@@ -96,7 +99,7 @@ export default function InicioPage() {
       )}
 
       {abiertos.length > 0 && (
-        <div className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
+        <div data-tour="eventos-hoy" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {abiertos.map((e) => {
             const r = ganancias.get(e.id)
             return (
@@ -118,7 +121,7 @@ export default function InicioPage() {
         </div>
       )}
 
-      <nav aria-label="Atajos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:flex-wrap">
+      <nav aria-label="Atajos" data-tour="atajos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:flex-wrap">
         {ACCESOS.map(([url, texto, Icono]) => (
           <Link
             key={url}

@@ -38,7 +38,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
         type="button"
         onClick={cerrar}
         aria-label="Cerrar aviso"
-        className="absolute right-1.5 top-1.5 rounded-full p-2 opacity-60 transition hover:opacity-100"
+        className="absolute right-1.5 top-1.5 rounded-full p-2 text-muted-foreground transition hover:text-foreground"
       >
         <X className="size-4" />
       </button>
@@ -46,7 +46,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
 
       {conInstalador ? (
         <>
-          <p className="mt-1 text-sm opacity-80">Abre sola, a pantalla completa, y funciona sin señal.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Abre sola, a pantalla completa, y funciona sin señal.</p>
           <button
             type="button"
             onClick={() => void instalarApp()}
@@ -56,7 +56,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
           </button>
         </>
       ) : ios ? (
-        <ol className="mt-2 space-y-1.5 text-sm opacity-90">
+        <ol className="mt-2 space-y-1.5 text-sm">
           {!esSafariIOS() && <li>1. Abrí esta página en <b>Safari</b></li>}
           <li className="flex items-center gap-1.5">
             {esSafariIOS() ? "1." : "2."} Tocá <Share className="inline size-4 text-acento" /> <b>Compartir</b>
@@ -66,7 +66,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
           </li>
         </ol>
       ) : (
-        <ol className="mt-2 space-y-1.5 text-sm opacity-90">
+        <ol className="mt-2 space-y-1.5 text-sm">
           <li>1. Abrí esta página en <b>Chrome</b></li>
           <li className="flex items-center gap-1.5">
             2. Tocá el menú <EllipsisVertical className="inline size-4 text-acento" /> arriba a la derecha
@@ -78,7 +78,7 @@ export function InstalarApp({ variante = "tarjeta" }: { variante?: "tarjeta" | "
       )}
 
       {ios && (
-        <p className="mt-2 text-xs opacity-70">
+        <p className="mt-2 text-xs text-muted-foreground">
           Sin instalarla, el iPhone puede borrar las ventas guardadas sin señal si la página no se abre por unos días.
         </p>
       )}

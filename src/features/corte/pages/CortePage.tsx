@@ -86,13 +86,13 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div data-tour="papel" className="grid grid-cols-3 gap-2.5">
         <CampoPapel id="inicial" etiqueta="Papel inicial" valor={inicial} onCambio={setInicial} deshabilitado={soloLectura} />
         <CampoPapel id="sucio" etiqueta="Sucio" valor={sucio} onCambio={setSucio} deshabilitado={soloLectura} />
         <CampoPapel id="final" etiqueta="Papel final" valor={final} onCambio={setFinal} deshabilitado={soloLectura} />
       </div>
 
-      <div className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
+      <div data-tour="cuenta-papel" className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
         <div className="p-4 text-center">
           <p className="text-xs font-semibold text-muted-foreground">Fotos vendidas</p>
           <p className="mt-1 cifra text-3xl font-bold text-foreground">{fotos}</p>
@@ -120,7 +120,7 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
           <Lock className="size-4" /> Turno cerrado
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5">
+        <div data-tour="guardar-corte" className="grid grid-cols-2 gap-2.5">
           <button type="button" className={botonSecundario} disabled={registrar.isPending} onClick={() => guardar(false)}>
             {registrar.isPending && <Loader2 className="size-4 animate-spin" />} Guardar
           </button>
@@ -164,7 +164,14 @@ export default function CortePage() {
 
   return (
     <Pagina className="max-w-xl">
-      <PageHeader titulo="Corte de papel" subtitulo="Papel inicial − fotos vendidas − sucio = papel esperado" />
+      <PageHeader
+        titulo="Corte de papel"
+        ayuda={
+          <>
+            Al terminar el turno se cuenta el papel para saber si cuadra. La cuenta es: <b className="font-semibold">papel con que empezó − fotos vendidas − hojas que salieron mal = papel que debería quedar</b>. Si sobra o falta, la app lo avisa.
+          </>
+        }
+      />
       {!isLoading && turnos.length === 0 ? (
         <Vacio icono={<Printer className="size-6" />} titulo="No hay turnos" texto="El encargado tiene que abrir un turno primero." />
       ) : (

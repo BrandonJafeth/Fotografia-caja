@@ -23,6 +23,7 @@ export function ElegirLista({
   onCambio,
   visibles = 4,
   className,
+  tour,
 }: {
   etiqueta?: string
   opciones: Opcion[]
@@ -30,6 +31,8 @@ export function ElegirLista({
   onCambio: (id: string) => void
   visibles?: number
   className?: string
+  /** ancla del recorrido guiado (data-tour) */
+  tour?: string
 }) {
   const [todos, setTodos] = useState(false)
   const primeras = opciones.slice(0, visibles)
@@ -42,7 +45,7 @@ export function ElegirLista({
   const ocultas = opciones.length - mostradas.length
 
   return (
-    <div className={className}>
+    <div data-tour={tour} className={className}>
       {etiqueta && <p className="mb-1.5 text-sm font-medium text-foreground/80">{etiqueta}</p>}
       <div role="radiogroup" aria-label={etiqueta} className="grid gap-2 sm:grid-cols-2">
         {mostradas.map((o) => {
@@ -57,7 +60,7 @@ export function ElegirLista({
               className={cn(
                 "flex min-w-0 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition active:scale-[0.99]",
                 activa ? "border-primary bg-primary/12 ring-1 ring-inset ring-primary" : "border-border bg-card hover:border-primary/40",
-                o.apagada && !activa && "opacity-70",
+                o.apagada && !activa && "apagado",
               )}
             >
               <span className="min-w-0 flex-1">

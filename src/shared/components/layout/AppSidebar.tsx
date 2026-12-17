@@ -13,7 +13,7 @@ import {
 import { useTheme } from "@/shared/components/theme-provider"
 import { Button } from "@/shared/components/ui/button"
 import { menuDe, SECCIONES } from "@/app/router/permisos"
-import { useRolMenu } from "@/features/auth/store/useSesionStore"
+import { useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { EMPRESA } from "@/shared/constants/marca"
 import { ICONOS } from "./menu"
 
@@ -22,7 +22,8 @@ export function AppSidebar() {
   const { setOpenMobile } = useSidebar()
   const { pathname } = useLocation()
   const rol = useRolMenu()
-  const secciones = menuDe(rol)
+  const atendiendo = useSesionStore((s) => s.lugarSeleccionado !== null)
+  const secciones = menuDe(rol, atendiendo)
 
   const isDark =
     theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme === "dark"

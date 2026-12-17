@@ -13,7 +13,7 @@ from auth.users where email = 'TU_CORREO';`
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className={cn(panelClass, "px-5 py-5")}>
+    <section aria-label={titulo} data-tour="bloque-ayuda" className={cn(panelClass, "px-5 py-5")}>
       <h2 className="titular text-xl text-foreground">{titulo}</h2>
       <div className="mt-3 space-y-3 text-[0.95rem] leading-relaxed text-foreground/85">{children}</div>
     </section>

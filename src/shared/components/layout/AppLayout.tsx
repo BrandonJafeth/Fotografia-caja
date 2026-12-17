@@ -20,7 +20,8 @@ import { VigilanteSesion } from "@/shared/components/VigilanteSesion"
 import { AccesoVencido } from "@/shared/components/AccesoVencido"
 import { iniciarRecorrido } from "@/shared/components/recorrido/recorrido"
 import { AppSidebar } from "./AppSidebar"
-import { SelectorLugar } from "./SelectorLugar"
+import { EMPRESA } from "@/shared/constants/marca"
+import { BarraLugares, SelectorLugar } from "./SelectorLugar"
 import { NOMBRE_ROL } from "./menu"
 
 function iniciales(nombre: string) {
@@ -92,9 +93,13 @@ export default function AppLayout() {
         >
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="size-10" data-tour="abrir-menu" />
-            <div data-tour="lugar" className="min-w-0">
-              <SelectorLugar />
-            </div>
+            {perfil.rol === "super_admin" ? (
+              <span className="titular truncate text-base text-foreground">{EMPRESA}</span>
+            ) : (
+              <div data-tour="lugar" className="min-w-0">
+                <SelectorLugar />
+              </div>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -144,6 +149,7 @@ export default function AppLayout() {
             </DropdownMenu>
           </div>
         </header>
+        <BarraLugares />
 
         {perfil.expira_en && !accesoCerrado && <AvisoVencimiento expiraEn={perfil.expira_en} />}
 

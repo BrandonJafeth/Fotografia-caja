@@ -82,9 +82,9 @@
   --input: #82828b;
   --ring: #18181b;
   --acento: #09090b;
-  --exito: #15803d;
-  --aviso: #b45309;
-  --chart-1: #15803d;
+  --exito: #166534;
+  --aviso: #92400e;
+  --chart-1: #166534;
   --chart-2: #52525b;
   --chart-3: #18181b;
   --chart-4: #b91c1c;
@@ -98,9 +98,9 @@
   --sidebar-border: #e4e4e7;
   --sidebar-ring: #18181b;
 
-  --sileo-state-success: #15803d;
+  --sileo-state-success: #166534;
   --sileo-state-error: #b91c1c;
-  --sileo-state-warning: #b45309;
+  --sileo-state-warning: #92400e;
   --sileo-state-info: #3f3f46;
 
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
@@ -257,6 +257,17 @@ body {
     opacity: 1;
     filter: blur(0) brightness(1);
     transform: scale(1);
+  }
+}
+
+/*
+ * Fila inactiva / cerrada / anulada: se apaga cambiando el color del texto, nunca con opacity
+ * (opacity baja el contraste por debajo de AA).
+ */
+@utility apagado {
+  & .text-foreground,
+  & .text-acento {
+    color: var(--muted-foreground);
   }
 }
 

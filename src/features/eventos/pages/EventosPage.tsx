@@ -172,7 +172,7 @@ function TarjetaEvento({ evento, resumen, mostrarLugar }: { evento: EventoConTur
   }
 
   return (
-    <article className={cn(panelClass, "p-4")}>
+    <article data-tour="evento" className={cn(panelClass, "p-4")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className={cn("text-lg font-bold leading-snug text-foreground", evento.cerrado && "text-foreground/75")}>{evento.nombre}</h2>
@@ -316,18 +316,21 @@ export default function EventosPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Eventos y turnos" subtitulo="Abrí el evento y su turno para poder vender." />
+      <PageHeader
+        titulo="Eventos y turnos"
+        ayuda="Un evento es un día de trabajo en un lugar. Dentro de cada evento abrís uno o más turnos (mañana, tarde…) y en cada turno se vende. Sin un turno abierto no se puede vender."
+      />
 
       {creando ? (
         <NuevoEvento onListo={() => setCreando(false)} />
       ) : (
-        <button type="button" onClick={() => setCreando(true)} className={cn(botonPrimario, "py-3.5")}>
+        <button type="button" data-tour="nuevo-evento" onClick={() => setCreando(true)} className={cn(botonPrimario, "py-3.5")}>
           <Plus className="size-4" /> Nuevo evento
         </button>
       )}
 
       {eventos.length > 0 && (
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
+        <div data-tour="filtro-eventos" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
           <button type="button" onClick={() => setFiltro("abiertos")} className={pildora(vista === "abiertos")}>
             Abiertos ({abiertos.length})
           </button>

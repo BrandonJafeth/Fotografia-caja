@@ -17,6 +17,8 @@ import { CorregirVenta } from "../components/CorregirVenta"
 import { sePuedeCorregir } from "../unirVentas"
 import { OperacionesConError } from "../components/OperacionesConError"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
+import { VerMas } from "@/shared/components/app/VerMas"
+import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 
 export default function VentasPage() {
   const lugarActivo = useLugarActivo()
@@ -30,6 +32,7 @@ export default function VentasPage() {
   }, [elegido, turnos])
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
+  const lista = useDeAPoco(ventas, turnoId)
   const [anulando, setAnulando] = useState<VentaVista | null>(null)
   const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
   const [motivo, setMotivo] = useState("")
@@ -49,7 +52,10 @@ export default function VentasPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Ventas" subtitulo="Por turno. Corregir cambia fotos o forma de pago; anular pide un motivo." />
+      <PageHeader
+        titulo="Ventas"
+        ayuda="Todas las ventas de un turno. Corregir cambia las fotos o la forma de pago; Anular la deja sin efecto y pide un motivo. Nada se borra: siempre queda el registro."
+      />
       <OperacionesConError />
 
       {!cargandoTurnos && turnos.length === 0 ? (
@@ -57,7 +63,7 @@ export default function VentasPage() {
       ) : (
         <>
           <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
-          <div className="grid grid-cols-3 gap-2.5">
+          <div data-tour="totales" className="grid grid-cols-3 gap-2.5">
             <Dato titulo="Ventas" valor={totales.ventas} />
             <Dato titulo="Fotos" valor={totales.fotos} />
             <Dato titulo="Total" valor={fmtCRC(totales.total)} color={textoVerde} pequeño />
@@ -73,8 +79,8 @@ export default function VentasPage() {
           ) : ventas.length === 0 ? (
             <Vacio titulo="Sin ventas en este turno" />
           ) : (
-            <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
-              {ventas.map((v) => (
+            <ul data-tour="lista-ventas" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
+              {lista.visibles.map((v) => (
                 <VentaFila
                   key={v.id}
                   venta={v}
@@ -98,6 +104,7 @@ export default function VentasPage() {
               ))}
             </ul>
           )}
+          <VerMas quedan={lista.quedan} onClick={lista.verMas} />
         </>
       )}
 

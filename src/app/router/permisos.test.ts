@@ -61,6 +61,9 @@ describe("guard de rutas por rol", () => {
 
   it("el menú del super admin es corto; lo demás se abre desde el Resumen", () => {
     expect(menuDe("super_admin")).toEqual(["panel", "eventos", "ventas", "gastos", "reportes", "accesos", "lugares", "ayuda"])
+    // atendiendo un lugar: vender y corte a la mano
+    expect(menuDe("super_admin", true)).toEqual(["panel", "vender", "corte", "eventos", "ventas", "gastos", "reportes", "accesos", "lugares", "ayuda"])
+    expect(menuDe("encargado", true)).toEqual(menuDe("encargado"))
     // aunque no estén en el menú, puede entrar
     for (const s of ["inicio", "vender", "corte", "encargados", "vista-roles"] as Seccion[]) {
       expect(menuDe("super_admin")).not.toContain(s)

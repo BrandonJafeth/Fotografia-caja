@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/lib/supabase"
+import { traerTodo } from "@/shared/lib/traerTodo"
 import { outbox, nuevoId } from "@/shared/offline/outboxApp"
 import { sincronizarAhora } from "@/shared/offline/sync"
 import type { MetodoPago } from "@/shared/types/database.types"
@@ -9,24 +10,28 @@ export type { VentaServidor } from "../unirVentas"
 const CAMPOS = "id, turno_id, lugar_id, cantidad, total, metodo, vendida_en, anulada, motivo_anulacion, cajero_id"
 
 export async function listarVentasTurno(turnoId: string): Promise<VentaServidor[]> {
-  const { data, error } = await supabase
-    .from("ventas")
-    .select(CAMPOS)
-    .eq("turno_id", turnoId)
-    .order("vendida_en", { ascending: false })
-  if (error) throw error
-  return data
+  return traerTodo((desde, hasta) =>
+    supabase
+      .from("ventas")
+      .select(CAMPOS)
+      .eq("turno_id", turnoId)
+      .order("vendida_en", { ascending: false })
+      .order("id")
+      .range(desde, hasta),
+  )
 }
 
 export async function listarMisVentasDesde(cajeroId: string, desdeISO: string): Promise<VentaServidor[]> {
-  const { data, error } = await supabase
-    .from("ventas")
-    .select(CAMPOS)
-    .eq("cajero_id", cajeroId)
-    .gte("vendida_en", desdeISO)
-    .order("vendida_en", { ascending: false })
-  if (error) throw error
-  return data
+  return traerTodo((desde, hasta) =>
+    supabase
+      .from("ventas")
+      .select(CAMPOS)
+      .eq("cajero_id", cajeroId)
+      .gte("vendida_en", desdeISO)
+      .order("vendida_en", { ascending: false })
+      .order("id")
+      .range(desde, hasta),
+  )
 }
 
 export async function anularVenta(id: string, motivo: string) {

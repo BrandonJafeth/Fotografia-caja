@@ -35,13 +35,13 @@ export default function VistaRolesPage() {
     <Pagina>
       <PageHeader
         titulo="Ver como cada rol"
-        subtitulo="Entrá a la app con el menú y las pantallas de otro rol para revisar qué ve. Siempre podés volver desde la barra dorada de arriba."
+        ayuda="Mirá la app tal como la ve un encargado, un cajero o un impresor, para saber qué les aparece. No cambia nada: volvés cuando quieras desde la barra de arriba."
       />
 
       {ROLES_VISTA.map((rol) => {
         const secciones = menuDe(rol)
         return (
-          <section key={rol} aria-label={NOMBRE_ROL[rol]} className={cn(panelClass, "p-5")}>
+          <section key={rol} aria-label={NOMBRE_ROL[rol]} data-tour="rol" className={cn(panelClass, "p-5")}>
             <h2 className="titular text-2xl text-foreground">{NOMBRE_ROL[rol]}</h2>
             <p className="mt-1 max-w-prose text-sm text-foreground/85">{QUE_HACE[rol].resumen}</p>
             <p className="mt-1 text-xs text-muted-foreground">{QUE_HACE[rol].vence}</p>

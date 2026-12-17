@@ -77,9 +77,13 @@ export default function ReportesPage() {
 
   return (
     <Pagina className="max-w-5xl">
-      <PageHeader titulo="Reportes" subtitulo={`${nombreLugar} · ${periodo}`} />
+      <PageHeader
+        titulo="Reportes"
+        subtitulo={`${nombreLugar} · ${periodo}`}
+        ayuda="Cuánto se vendió y cuánto se ganó en las fechas que elijas. Ganancia = lo vendido − el papel usado − los gastos. Abajo podés copiar el resumen para mandarlo por WhatsApp."
+      />
 
-      <div className={cn(panelClass, "flex flex-col gap-3 p-3")}>
+      <div data-tour="periodo" className={cn(panelClass, "flex flex-col gap-3 p-3")}>
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1 sm:grid-cols-5">
           {PRESETS.map(([valor, texto]) => (
             <button key={valor} type="button" onClick={() => setPreset(valor)} className={cn(pildora(preset === valor), "w-full")}>
@@ -134,7 +138,7 @@ export default function ReportesPage() {
       {!isLoading && filas.length === 0 ? (
         <Vacio icono={<TrendingUp className="size-6" />} titulo="No hay eventos en estas fechas" />
       ) : (
-        <ul className="grid gap-2.5">
+        <ul data-tour="por-evento" className="grid grid-cols-1 gap-2.5">
           {filas.map((f) => (
             <li key={f.evento_id} className={cn(panelClass, "p-4")}>
               <div className="flex items-start justify-between gap-3">

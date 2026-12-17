@@ -15,6 +15,8 @@ import { useCambiarActivo, useCrearAcceso, usePerfiles } from "../hooks/useAcces
 import type { AccesoCreado, NuevoAcceso } from "../services/accesos.service"
 import { ResultadoAcceso } from "../components/ResultadoAcceso"
 import { fmtVence, vencido } from "../utils"
+import { VerMas } from "@/shared/components/app/VerMas"
+import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 
 function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) {
   const rol = useSesionStore((s) => s.perfil!.rol)
@@ -49,7 +51,7 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
 
   return (
     <Panel>
-      <form onSubmit={enviar} className="grid gap-3">
+      <form onSubmit={enviar} data-tour="form-acceso" className="grid gap-3">
         <p className="titular text-lg text-foreground">Nuevo acceso</p>
         <div>
           <Etiqueta htmlFor="ac-nombre">Nombre</Etiqueta>
@@ -100,6 +102,7 @@ export default function AccesosPage() {
   const miRol = useSesionStore((s) => s.perfil!.rol)
   const lugarActivo = useLugarActivo()
   const { data: perfiles = [], isLoading } = usePerfiles(lugarActivo)
+  const lista = useDeAPoco(perfiles, lugarActivo ?? "todos")
   const { data: lugares = [] } = useLugares()
   const cambiar = useCambiarActivo()
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
@@ -108,7 +111,10 @@ export default function AccesosPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Accesos" subtitulo="Usuario + PIN para cajeros e impresores" />
+      <PageHeader
+        titulo="Accesos"
+        ayuda="Acá le das entrada a la app a quien trabaja en un evento. Elegí su trabajo y el lugar; la app le crea un usuario y un PIN de 6 números que se muestra una sola vez. El acceso se cierra solo a la hora que elijas."
+      />
       {creado ? <ResultadoAcceso acceso={creado} onCerrar={() => setCreado(null)} /> : <NuevoAccesoForm onCreado={setCreado} />}
 
       {isLoading && perfiles.length === 0 ? (
@@ -116,12 +122,12 @@ export default function AccesosPage() {
       ) : perfiles.length === 0 ? (
         <Vacio icono={<KeyRound className="size-6" />} titulo="Sin accesos creados" />
       ) : (
-        <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
-          {perfiles.map((p) => {
+        <ul data-tour="lista-accesos" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
+          {lista.visibles.map((p) => {
             const vencio = vencido(p)
             const inactivo = !p.activo || vencio
             return (
-              <li key={p.id} className={cn("flex items-center gap-3 px-4 py-3", inactivo && "opacity-60")}>
+              <li key={p.id} className={cn("flex items-center gap-3 px-4 py-3", inactivo && "apagado")}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-foreground">
                     {p.nombre} <span className="font-normal text-muted-foreground">· {NOMBRE_ROL[p.rol]}</span>
@@ -147,6 +153,7 @@ export default function AccesosPage() {
           })}
         </ul>
       )}
+      <VerMas quedan={lista.quedan} onClick={lista.verMas} />
 
       <ConfirmModal
         open={!!desactivar}

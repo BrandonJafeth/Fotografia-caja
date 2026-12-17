@@ -9,7 +9,7 @@ import { useLugares, usePaquetes } from "@/features/lugares/hooks/useLugares"
 import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { useRecorridoPrimeraVez } from "@/shared/components/recorrido/useRecorridoPrimeraVez"
-import { Pagina, Vacio } from "@/shared/components/app/Panel"
+import { BotonRecorrido, ExplicacionSuelta, Pagina, Vacio } from "@/shared/components/app/Panel"
 import { panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
@@ -160,6 +160,8 @@ export default function VenderPage() {
             {totales.ventas} ventas · {totales.fotos} fotos · <span className={cn("cifra font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
           </p>
         </div>
+        <div className="flex shrink-0 items-center">
+        <BotonRecorrido compacto />
         {turnos.length > 1 && (
           <button
             type="button"
@@ -169,7 +171,13 @@ export default function VenderPage() {
             <ArrowLeftRight className="size-4" /> Cambiar
           </button>
         )}
+        </div>
       </div>
+
+      <ExplicacionSuelta clave="Vender">
+        Tocá un paquete o poné cuántas fotos, elegí <b className="font-semibold">Efectivo</b> o <b className="font-semibold">SINPE</b> y
+        tocá Registrar venta. Funciona sin señal: la venta se sube sola después.
+      </ExplicacionSuelta>
 
       {/* Paquetes */}
       <div data-tour="paquetes" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -263,7 +271,7 @@ export default function VenderPage() {
         disabled={!precio || registrando}
         className="btn-primario flex w-full flex-col items-center justify-center rounded-2xl px-4 py-5"
       >
-        <span className="text-sm font-semibold uppercase tracking-[0.18em] opacity-75">Registrar venta</span>
+        <span className="text-sm font-semibold uppercase tracking-[0.18em]">Registrar venta</span>
         <span className="cifra mt-0.5 text-4xl font-bold">{precio !== null ? fmtCRC(precio) : "—"}</span>
       </button>
       {!lugar && <p className="text-center text-sm text-aviso">Cargando precios del lugar… (se ocupa señal la primera vez)</p>}

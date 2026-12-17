@@ -16,8 +16,8 @@ Cajeros de pie en salones y colegios, de noche o con luz de salón, mirando el t
 | `muted-foreground` | `#a8a8a8` | `#52525b` | ≥ 7:1 |
 | `primary` (botón principal) | `#f5f5f5` / texto `#111` | `#18181b` / texto `#fafafa` | 17:1 |
 | `acento` (selección, íconos activos) | `#ffffff` | `#09090b` | |
-| `exito` | `#6fcf86` | `#15803d` | ≥ 5:1 |
-| `aviso` | `#f5b454` | `#b45309` | ≥ 5:1 |
+| `exito` | `#6fcf86` | `#166534` | ≥ 5:1 (también sobre su tinte y sobre `primary/12`) |
+| `aviso` | `#f5b454` | `#92400e` | ≥ 5.5:1 (también sobre su tinte) |
 | `destructive` | `#f87171` | `#b91c1c` | ≥ 6:1 |
 | `input` (borde de campos) | `#707070` | `#82828b` | ≥ 3.4:1 (controles) |
 

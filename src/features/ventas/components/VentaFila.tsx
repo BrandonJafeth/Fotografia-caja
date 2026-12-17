@@ -27,7 +27,7 @@ export function EstadoVentaBadge({ estado, anulada }: { estado: VentaVista["esta
 
 export function VentaFila({ venta, accion }: { venta: VentaVista; accion?: React.ReactNode }) {
   return (
-    <li className={cn("flex items-center gap-3 px-4 py-3", venta.anulada && "opacity-60")}>
+    <li className={cn("flex items-center gap-3 px-4 py-3", venta.anulada && "apagado")}>
       <div className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:text-sm">{fmtHora(venta.vendida_en)}</div>
       <div className="min-w-0 flex-1">
         <p className={cn("font-semibold text-foreground", venta.anulada && "line-through")}>

@@ -75,7 +75,10 @@ export default function EncargadosPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Encargados" subtitulo="Uno o más por lugar. Abren turnos, venden, anulan y crean accesos de su lugar." />
+      <PageHeader
+        titulo="Encargados"
+        ayuda="El encargado maneja un lugar por vos: abre eventos y turnos, vende, corrige ventas y da acceso al personal de ese lugar. Puede haber uno o más por lugar."
+      />
 
       {creado && <ResultadoAcceso acceso={creado} onCerrar={() => setCreado(null)} />}
 
@@ -88,7 +91,7 @@ export default function EncargadosPage() {
           const encs = porLugar.get(l.id) ?? []
           const activos = encs.filter((p) => p.activo)
           return (
-            <section key={l.id} aria-label={l.nombre} className={cn(panelClass, "p-4", !l.activo && "opacity-60")}>
+            <section key={l.id} aria-label={l.nombre} data-tour="encargado-lugar" className={cn(panelClass, "p-4", !l.activo && "apagado")}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="titular truncate text-xl text-foreground">{l.nombre}</h2>
@@ -113,7 +116,7 @@ export default function EncargadosPage() {
               {encs.length > 0 && (
                 <ul className="mt-3 divide-y divide-border border-t border-border">
                   {encs.map((p) => (
-                    <li key={p.id} className={cn("flex items-center gap-3 py-2.5", !p.activo && "opacity-55")}>
+                    <li key={p.id} className={cn("flex items-center gap-3 py-2.5", !p.activo && "apagado")}>
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 text-sm font-semibold text-acento">
                         {p.nombre.trim().charAt(0).toUpperCase()}
                       </span>

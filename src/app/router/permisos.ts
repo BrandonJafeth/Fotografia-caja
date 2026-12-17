@@ -89,8 +89,19 @@ export function seccionesDe(rol: Rol | null | undefined): Seccion[] {
 }
 
 /** Lo que el rol ve en el menú lateral (puede ser menos de lo que puede abrir). */
-export function menuDe(rol: Rol | null | undefined): Seccion[] {
-  return seccionesDe(rol).filter((s) => (SECCIONES[s].enMenu ?? SECCIONES[s].roles).includes(rol!))
+/** Lo que el super admin suma al menú cuando está atendiendo un lugar. */
+const AL_ATENDER: readonly Seccion[] = ["vender", "corte"]
+
+/**
+ * Secciones del menú. `atendiendoLugar`: el super admin eligió un lugar
+ * (le toca atenderlo), así que Vender y Corte de papel aparecen a la mano.
+ */
+export function menuDe(rol: Rol | null | undefined, atendiendoLugar = false): Seccion[] {
+  return seccionesDe(rol).filter(
+    (s) =>
+      (SECCIONES[s].enMenu ?? SECCIONES[s].roles).includes(rol!) ||
+      (rol === "super_admin" && atendiendoLugar && AL_ATENDER.includes(s)),
+  )
 }
 
 export function perfilVigente(
