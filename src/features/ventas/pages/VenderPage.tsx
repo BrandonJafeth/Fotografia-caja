@@ -8,12 +8,17 @@ import type { TurnoConEvento } from "@/features/eventos/services/eventos.service
 import { useLugares, usePaquetes } from "@/features/lugares/hooks/useLugares"
 import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { useRecorridoPrimeraVez } from "@/shared/components/recorrido/useRecorridoPrimeraVez"
 import { Pagina, Vacio } from "@/shared/components/app/Panel"
 import { panelClass, textoVerde } from "@/shared/components/app/estilos"
-import { fmtCRC, mensajeError } from "@/shared/lib/formato"
+import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
 import { cn } from "@/shared/utils"
 import { useVentasTurno } from "../hooks/useVentas"
+import { BotonCorregir } from "../components/BotonCorregir"
+import { CorregirVenta } from "../components/CorregirVenta"
+import { EstadoVentaBadge } from "../components/VentaFila"
+import { sePuedeCorregir, type VentaVista } from "../unirVentas"
 import { registrarVenta } from "../services/ventas.service"
 
 const MAX = 500
@@ -71,7 +76,10 @@ export default function VenderPage() {
     [paquetesTodos, turno?.lugar_id],
   )
 
-  const { totales } = useVentasTurno(turno?.id ?? null)
+  const { totales, ventas } = useVentasTurno(turno?.id ?? null)
+  const ultima = ventas.find((v) => !v.anulada) ?? null
+  const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
+  useRecorridoPrimeraVez("/app/vender", !!turno && !!lugar && !cambiando)
   const [cantidad, setCantidad] = useState(1)
   const [registrando, setRegistrando] = useState(false)
 
@@ -144,7 +152,7 @@ export default function VenderPage() {
   return (
     <Pagina className="max-w-xl gap-3">
       {/* Turno */}
-      <div className="flex items-center justify-between gap-2">
+      <div data-tour="turno" className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="titular truncate text-xl text-foreground">{nombreTurno(turno)}</p>
           <p className="truncate text-sm text-muted-foreground">
@@ -164,7 +172,7 @@ export default function VenderPage() {
       </div>
 
       {/* Paquetes */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div data-tour="paquetes" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {paquetes.map((p) => {
           const activo = p.cantidad === cantidad
           return (
@@ -186,7 +194,7 @@ export default function VenderPage() {
       </div>
 
       {/* Stepper */}
-      <div className={cn(panelClass, "flex items-center justify-between gap-3 p-3")}>
+      <div data-tour="cantidad" className={cn(panelClass, "flex items-center justify-between gap-3 p-3")}>
         <button
           type="button"
           onClick={() => cambiarCantidad(cantidad - 1)}
@@ -223,7 +231,7 @@ export default function VenderPage() {
       </div>
 
       {/* Forma de pago */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div data-tour="metodo" className="grid grid-cols-2 gap-2.5">
         {(
           [
             ["efectivo", "Efectivo", Banknote],
@@ -251,6 +259,7 @@ export default function VenderPage() {
       <button
         type="button"
         onClick={registrar}
+        data-tour="registrar"
         disabled={!precio || registrando}
         className="btn-primario flex w-full flex-col items-center justify-center rounded-2xl px-4 py-5"
       >
@@ -258,6 +267,22 @@ export default function VenderPage() {
         <span className="cifra mt-0.5 text-4xl font-bold">{precio !== null ? fmtCRC(precio) : "—"}</span>
       </button>
       {!lugar && <p className="text-center text-sm text-aviso">Cargando precios del lugar… (se ocupa señal la primera vez)</p>}
+
+      {ultima && (
+        <div data-tour="ultima-venta" className={cn(panelClass, "flex items-center gap-3 px-4 py-2.5")}>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">Última venta · {fmtHora(ultima.vendida_en)}</p>
+            <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
+              <span className="cifra">
+                {ultima.cantidad} {ultima.cantidad === 1 ? "foto" : "fotos"} · {fmtCRC(ultima.total)} · {ultima.metodo === "sinpe" ? "SINPE" : "Efectivo"}
+              </span>
+              <EstadoVentaBadge estado={ultima.estado} />
+            </p>
+          </div>
+          {sePuedeCorregir(ultima) && <BotonCorregir onClick={() => setCorrigiendo(ultima)} />}
+        </div>
+      )}
+      <CorregirVenta venta={corrigiendo} onCerrar={() => setCorrigiendo(null)} />
 
       <EstadoSync />
     </Pagina>

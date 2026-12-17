@@ -367,6 +367,16 @@ export type Database = {
         Args: { p_lugar: string }
         Returns: boolean
       }
+      corregir_venta: {
+        Args: {
+          p_venta: string
+          p_nueva: string
+          p_cantidad: number
+          p_metodo: Database["public"]["Enums"]["metodo_pago"]
+          p_motivo?: string | null
+        }
+        Returns: string | null
+      }
       registrar_corte: {
         Args: {
           p_turno: string

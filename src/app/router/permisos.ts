@@ -16,14 +16,15 @@ export type Seccion =
   | "vista-roles"
   | "ayuda"
 
-/** dia = trabajo del evento; admin = manejo del lugar; dueno = solo super admin */
-export type Grupo = "dia" | "admin" | "dueno"
-
 interface DefSeccion {
   path: string
   titulo: string
   roles: readonly Rol[]
-  grupo: Grupo
+  /**
+   * Roles que la ven en el menú (por defecto, todos los que pueden entrar).
+   * El super admin entra a todo, pero su menú se deja corto: lo demás se abre desde el Resumen.
+   */
+  enMenu?: readonly Rol[]
 }
 
 const ADMIN = ["encargado", "super_admin"] as const
@@ -31,20 +32,20 @@ const ADMIN = ["encargado", "super_admin"] as const
 const SUPER = ["super_admin"] as const
 
 export const SECCIONES: Record<Seccion, DefSeccion> = {
-  panel: { path: "/app/panel", titulo: "Panel global", roles: SUPER, grupo: "dueno" },
-  inicio: { path: "/app/inicio", titulo: "Inicio", roles: ADMIN, grupo: "dia" },
-  vender: { path: "/app/vender", titulo: "Vender", roles: ["cajero", "encargado", "super_admin"], grupo: "dia" },
-  "mis-ventas": { path: "/app/mis-ventas", titulo: "Mis ventas", roles: ["cajero"], grupo: "dia" },
-  corte: { path: "/app/corte", titulo: "Corte de papel", roles: ["impresor", "encargado", "super_admin"], grupo: "dia" },
-  ventas: { path: "/app/ventas", titulo: "Ventas", roles: ADMIN, grupo: "admin" },
-  eventos: { path: "/app/eventos", titulo: "Eventos y turnos", roles: ADMIN, grupo: "admin" },
-  gastos: { path: "/app/gastos", titulo: "Gastos", roles: ADMIN, grupo: "admin" },
-  reportes: { path: "/app/reportes", titulo: "Reportes", roles: ADMIN, grupo: "admin" },
-  accesos: { path: "/app/accesos", titulo: "Accesos", roles: ADMIN, grupo: "admin" },
-  encargados: { path: "/app/encargados", titulo: "Encargados", roles: SUPER, grupo: "dueno" },
-  lugares: { path: "/app/lugares", titulo: "Lugares y precios", roles: SUPER, grupo: "dueno" },
-  "vista-roles": { path: "/app/vista-roles", titulo: "Ver como cada rol", roles: SUPER, grupo: "dueno" },
-  ayuda: { path: "/app/ayuda", titulo: "Cómo entrar", roles: SUPER, grupo: "dueno" },
+  panel: { path: "/app/panel", titulo: "Resumen", roles: SUPER },
+  inicio: { path: "/app/inicio", titulo: "Inicio", roles: ADMIN, enMenu: ["encargado"] },
+  vender: { path: "/app/vender", titulo: "Vender", roles: ["cajero", "encargado", "super_admin"], enMenu: ["cajero", "encargado"] },
+  "mis-ventas": { path: "/app/mis-ventas", titulo: "Mis ventas", roles: ["cajero"] },
+  corte: { path: "/app/corte", titulo: "Corte de papel", roles: ["impresor", "encargado", "super_admin"], enMenu: ["impresor", "encargado"] },
+  eventos: { path: "/app/eventos", titulo: "Eventos y turnos", roles: ADMIN },
+  ventas: { path: "/app/ventas", titulo: "Ventas", roles: ADMIN },
+  gastos: { path: "/app/gastos", titulo: "Gastos", roles: ADMIN },
+  reportes: { path: "/app/reportes", titulo: "Reportes", roles: ADMIN },
+  accesos: { path: "/app/accesos", titulo: "Accesos", roles: ADMIN },
+  encargados: { path: "/app/encargados", titulo: "Encargados", roles: SUPER, enMenu: [] },
+  lugares: { path: "/app/lugares", titulo: "Lugares y precios", roles: SUPER },
+  "vista-roles": { path: "/app/vista-roles", titulo: "Ver como cada rol", roles: SUPER, enMenu: [] },
+  ayuda: { path: "/app/ayuda", titulo: "Ayuda", roles: SUPER },
 }
 
 /** Orden del menú lateral */
@@ -54,8 +55,8 @@ export const ORDEN_MENU: Seccion[] = [
   "vender",
   "mis-ventas",
   "corte",
-  "ventas",
   "eventos",
+  "ventas",
   "gastos",
   "reportes",
   "accesos",
@@ -82,8 +83,14 @@ export function rutaInicial(rol: Rol): string {
   return SECCIONES[PANTALLA_PRINCIPAL[rol]].path
 }
 
+/** Todas las secciones a las que el rol puede entrar. */
 export function seccionesDe(rol: Rol | null | undefined): Seccion[] {
   return ORDEN_MENU.filter((s) => puedeEntrar(rol, s))
+}
+
+/** Lo que el rol ve en el menú lateral (puede ser menos de lo que puede abrir). */
+export function menuDe(rol: Rol | null | undefined): Seccion[] {
+  return seccionesDe(rol).filter((s) => (SECCIONES[s].enMenu ?? SECCIONES[s].roles).includes(rol!))
 }
 
 export function perfilVigente(

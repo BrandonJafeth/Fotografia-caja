@@ -1,0 +1,118 @@
+import type { OpCorreccion, OpVenta } from "@/shared/offline/outbox"
+import type { MetodoPago, Venta } from "@/shared/types/database.types"
+
+export type VentaServidor = Pick<
+  Venta,
+  "id" | "turno_id" | "lugar_id" | "cantidad" | "total" | "metodo" | "vendida_en" | "anulada" | "motivo_anulacion" | "cajero_id"
+>
+
+/** subida = está en el servidor; pendiente/error = solo en este teléfono */
+export type EstadoVenta = "subida" | "pendiente" | "error"
+
+export interface VentaVista {
+  id: string
+  turno_id: string
+  lugar_id: string
+  cantidad: number
+  total: number
+  metodo: MetodoPago
+  vendida_en: string
+  anulada: boolean
+  motivo_anulacion: string | null
+  estado: EstadoVenta
+  error?: string
+  /** true si tiene una corrección esperando subir (no se puede volver a corregir aún) */
+  corrigiendo?: boolean
+}
+
+export interface Totales {
+  ventas: number
+  fotos: number
+  total: number
+  efectivo: number
+  sinpe: number
+  pendientes: number
+}
+
+export const MOTIVO_CORRECCION_LOCAL = "Corrección por subir"
+
+function deOp(op: OpVenta, estado: EstadoVenta): VentaVista {
+  return {
+    id: op.datos.id,
+    turno_id: op.datos.turno_id,
+    lugar_id: op.extra.lugar_id,
+    cantidad: op.datos.cantidad,
+    total: op.extra.total,
+    metodo: op.datos.metodo,
+    vendida_en: op.datos.vendida_en,
+    anulada: false,
+    motivo_anulacion: null,
+    estado,
+    error: op.error,
+  }
+}
+
+function deCorreccion(op: OpCorreccion): VentaVista {
+  return {
+    id: op.datos.p_nueva,
+    turno_id: op.extra.turno_id,
+    lugar_id: op.extra.lugar_id,
+    cantidad: op.datos.p_cantidad,
+    total: op.extra.total,
+    metodo: op.datos.p_metodo,
+    vendida_en: op.extra.vendida_en,
+    anulada: false,
+    motivo_anulacion: null,
+    estado: "pendiente",
+  }
+}
+
+/**
+ * Une lo del servidor con lo que está en la cola local (sin duplicar por id).
+ * Una corrección pendiente muestra la venta vieja como anulada y la nueva como pendiente,
+ * así los totales ya cuadran antes de subir.
+ */
+export function unirVentas(
+  servidor: VentaServidor[],
+  pendientes: OpVenta[],
+  errores: OpVenta[],
+  filtro: (op: { turno_id: string; vendida_en: string; usuario_id: string }) => boolean,
+  correcciones: OpCorreccion[] = [],
+): VentaVista[] {
+  const ids = new Set(servidor.map((v) => v.id))
+  const porVenta = new Map(correcciones.map((c) => [c.datos.p_venta, c]))
+  const deVenta = (o: OpVenta) => ({ turno_id: o.datos.turno_id, vendida_en: o.datos.vendida_en, usuario_id: o.usuario_id })
+  const deCorr = (o: OpCorreccion) => ({ turno_id: o.extra.turno_id, vendida_en: o.extra.vendida_en, usuario_id: o.usuario_id })
+
+  const locales = [
+    ...pendientes.filter((o) => filtro(deVenta(o))).map((o) => deOp(o, "pendiente")),
+    ...errores.filter((o) => filtro(deVenta(o))).map((o) => deOp(o, "error")),
+    ...correcciones.filter((o) => o.datos.p_cantidad > 0 && filtro(deCorr(o))).map(deCorreccion),
+  ].filter((v) => !ids.has(v.id))
+
+  const remotas: VentaVista[] = servidor.map((v) => {
+    const c = porVenta.get(v.id)
+    if (c && !v.anulada) return { ...v, estado: "subida", anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true }
+    return { ...v, estado: "subida" }
+  })
+  return [...locales, ...remotas].sort((a, b) => b.vendida_en.localeCompare(a.vendida_en))
+}
+
+export function calcularTotales(ventas: VentaVista[]): Totales {
+  const t: Totales = { ventas: 0, fotos: 0, total: 0, efectivo: 0, sinpe: 0, pendientes: 0 }
+  for (const v of ventas) {
+    if (v.anulada || v.estado === "error") continue
+    t.ventas++
+    t.fotos += v.cantidad
+    t.total += v.total
+    if (v.metodo === "efectivo") t.efectivo += v.total
+    else t.sinpe += v.total
+    if (v.estado === "pendiente") t.pendientes++
+  }
+  return t
+}
+
+/** Se puede corregir si no está anulada ni tiene otra corrección esperando subir. */
+export function sePuedeCorregir(v: VentaVista) {
+  return !v.anulada && !v.corrigiendo
+}

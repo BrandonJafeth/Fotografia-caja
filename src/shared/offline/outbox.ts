@@ -43,11 +43,23 @@ export interface OpCorte extends OpBase {
   }
 }
 
-export type Operacion = OpVenta | OpGasto | OpCorte
-export type NuevaOperacion =
-  | Omit<OpVenta, "intentos" | "creada_en" | "error">
-  | Omit<OpGasto, "intentos" | "creada_en" | "error">
-  | Omit<OpCorte, "intentos" | "creada_en" | "error">
+/**
+ * Corrige una venta que ya subió: el servidor la anula y crea `p_nueva` con lo correcto
+ * (rpc corregir_venta). Con p_cantidad = 0 solo la anula.
+ */
+export interface OpCorreccion extends OpBase {
+  tipo: "correccion"
+  datos: { p_venta: string; p_nueva: string; p_cantidad: number; p_metodo: MetodoPago; p_motivo: string | null }
+  /** para mostrar mientras no sube */
+  extra: { lugar_id: string; turno_id: string; vendida_en: string; total: number; antes: { cantidad: number; total: number; metodo: MetodoPago } }
+}
+
+export type Operacion = OpVenta | OpGasto | OpCorte | OpCorreccion
+type SinControl<T> = Omit<T, "intentos" | "creada_en" | "error">
+export type NuevaOperacion = SinControl<OpVenta> | SinControl<OpGasto> | SinControl<OpCorte> | SinControl<OpCorreccion>
+
+/** Resultado de tocar una venta que todavía no subió. */
+export type ResultadoCambioLocal = "ok" | "subiendo" | "no-existe"
 
 export interface EstadoOutbox {
   pendientes: Operacion[]
@@ -85,6 +97,8 @@ export function almacenEnMemoria(inicial?: EstadoOutbox): AlmacenOutbox {
 export function crearOutbox(almacen: AlmacenOutbox) {
   let cadena: Promise<unknown> = Promise.resolve()
   let syncEnCurso: Promise<ResultadoSync> | null = null
+  /** id de la operación que se está mandando ahora mismo (no se puede tocar) */
+  let enviando: string | null = null
   const oyentes = new Set<(e: EstadoOutbox) => void>()
 
   const vacio = (): EstadoOutbox => ({ pendientes: [], errores: [] })
@@ -159,10 +173,13 @@ export function crearOutbox(almacen: AlmacenOutbox) {
       }
 
       let r: ResultadoEnvio
+      enviando = op.id
       try {
         r = await enviar(op)
       } catch (err) {
         r = { ok: false, reintentable: true, mensaje: err instanceof Error ? err.message : String(err) }
+      } finally {
+        enviando = null
       }
 
       if (r.ok) {
@@ -202,6 +219,37 @@ export function crearOutbox(almacen: AlmacenOutbox) {
     })
   }
 
+  /**
+   * Cambia cantidad/método de una venta que todavía no subió (pendiente o con error).
+   * No toca la que se está mandando en este momento: el servidor ya podría tenerla.
+   */
+  function editarVenta(
+    id: string,
+    cambios: { cantidad: number; metodo: MetodoPago; total: number },
+  ): Promise<ResultadoCambioLocal> {
+    return mutar((e) => {
+      if (enviando === id) return "subiendo"
+      const op = [...e.pendientes, ...e.errores].find((o) => o.id === id)
+      if (!op || op.tipo !== "venta") return "no-existe"
+      op.datos.cantidad = cambios.cantidad
+      op.datos.metodo = cambios.metodo
+      op.extra.total = cambios.total
+      return "ok"
+    })
+  }
+
+  /** Borra una venta que todavía no subió (ej. se registró dos veces). */
+  function quitarVenta(id: string): Promise<ResultadoCambioLocal> {
+    return mutar((e) => {
+      if (enviando === id) return "subiendo"
+      const antes = e.pendientes.length + e.errores.length
+      const esVenta = (o: Operacion) => !(o.id === id && o.tipo === "venta")
+      e.pendientes = e.pendientes.filter(esVenta)
+      e.errores = e.errores.filter(esVenta)
+      return e.pendientes.length + e.errores.length < antes ? "ok" : "no-existe"
+    })
+  }
+
   function descartarError(id: string) {
     return mutar((e) => {
       e.errores = e.errores.filter((o) => o.id !== id)
@@ -221,6 +269,8 @@ export function crearOutbox(almacen: AlmacenOutbox) {
     sincronizar,
     reintentarError,
     descartarError,
+    editarVenta,
+    quitarVenta,
     suscribir,
     get sincronizando() {
       return syncEnCurso !== null

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
-import { Copy } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Compass, Copy, Eye } from "lucide-react"
 import { sileo } from "sileo"
+import { iniciarRecorrido } from "@/shared/components/recorrido/recorrido"
 import { Pagina, PageHeader } from "@/shared/components/app/Panel"
 import { panelClass } from "@/shared/components/app/estilos"
 import { cn } from "@/shared/utils"
@@ -34,12 +36,49 @@ export default function AyudaPage() {
 
   return (
     <Pagina className="max-w-2xl">
-      <PageHeader titulo="Cómo entrar" subtitulo="Tu cuenta de dueño, la del personal y cómo instalar la app en cada teléfono." />
+      <PageHeader titulo="Ayuda" subtitulo="Cómo se usa en un evento, cómo entra cada quien y cómo instalar la app." />
+
+      <Bloque titulo="Un evento, de principio a fin">
+        <Pasos>
+          <li>
+            <Link to="/app/eventos" className="font-semibold text-acento underline underline-offset-2">Eventos y turnos</Link>: creá el evento y
+            abrí un turno. Sin turno abierto no se puede vender.
+          </li>
+          <li>
+            <Link to="/app/accesos" className="font-semibold text-acento underline underline-offset-2">Accesos</Link>: dale usuario y PIN al cajero
+            y al impresor. El acceso vence solo cuando termina el evento.
+          </li>
+          <li>Durante el evento el cajero registra cada venta (funciona sin señal) y el impresor anota el papel.</li>
+          <li>
+            Al terminar, el corte de papel cierra el turno. En{" "}
+            <Link to="/app/reportes" className="font-semibold text-acento underline underline-offset-2">Reportes</Link> ves lo vendido, el papel, los
+            gastos y la ganancia.
+          </li>
+        </Pasos>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              window.scrollTo({ top: 0 })
+              void iniciarRecorrido("/app/ayuda", true)
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent"
+          >
+            <Compass className="size-4 text-acento" /> Recorrido del menú
+          </button>
+          <Link
+            to="/app/vista-roles"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent"
+          >
+            <Eye className="size-4 text-acento" /> Ver la app como cajero o impresor
+          </Link>
+        </div>
+      </Bloque>
 
       <Bloque titulo="Vos, como super admin">
         <p>
-          Entrás con tu <b className="font-semibold text-foreground">correo y contraseña</b>, no con PIN. En la pantalla de entrada escribí el correo
-          completo en <i>Usuario</i>; el campo de abajo cambia solo a <i>Contraseña</i>.
+          Entrás con tu <b className="font-semibold text-foreground">correo y contraseña</b>, no con PIN. En la pantalla de entrada tocá{" "}
+          <i>Soy el dueño · entrar con correo</i> (o escribí el correo completo en <i>Usuario</i>).
         </p>
         <p>Si todavía no existe la cuenta, se crea una sola vez en Supabase:</p>
         <Pasos>
@@ -50,7 +89,7 @@ export default function AyudaPage() {
           <li>
             Abrí <b className="font-semibold text-foreground">SQL Editor</b>, pegá esto cambiando nombre, usuario y correo, y corrélo:
             <div className="relative mt-2">
-              <pre className="cifra overflow-x-auto rounded-xl border border-border bg-background p-3 pr-12 text-[0.8rem] leading-relaxed text-foreground">
+              <pre className="cifra whitespace-pre-wrap break-words rounded-xl border border-border bg-background p-3 pr-12 text-[0.8rem] leading-relaxed text-foreground">
                 {SQL_SUPER_ADMIN}
               </pre>
               <button

@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest"
+import type { OpCorreccion, OpVenta } from "@/shared/offline/outbox"
+import { calcularTotales, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
+
+const servidor: VentaServidor = {
+  id: "v1",
+  turno_id: "t1",
+  lugar_id: "l1",
+  cantidad: 3,
+  total: 7000,
+  metodo: "efectivo",
+  vendida_en: "2026-12-16T18:00:00.000Z",
+  anulada: false,
+  motivo_anulacion: null,
+  cajero_id: "u1",
+}
+
+const pendiente: OpVenta = {
+  tipo: "venta",
+  id: "v2",
+  usuario_id: "u1",
+  creada_en: "2026-12-16T18:05:00.000Z",
+  intentos: 0,
+  datos: { id: "v2", turno_id: "t1", cantidad: 1, metodo: "sinpe", vendida_en: "2026-12-16T18:05:00.000Z" },
+  extra: { lugar_id: "l1", total: 3000 },
+}
+
+function correccion(cantidad: number, total: number): OpCorreccion {
+  return {
+    tipo: "correccion",
+    id: "c1",
+    usuario_id: "u1",
+    creada_en: "2026-12-16T18:10:00.000Z",
+    intentos: 0,
+    datos: { p_venta: "v1", p_nueva: "v1b", p_cantidad: cantidad, p_metodo: "sinpe", p_motivo: null },
+    extra: {
+      lugar_id: "l1",
+      turno_id: "t1",
+      vendida_en: servidor.vendida_en,
+      total,
+      antes: { cantidad: 3, total: 7000, metodo: "efectivo" },
+    },
+  }
+}
+
+const delTurno = (o: { turno_id: string }) => o.turno_id === "t1"
+
+describe("unirVentas", () => {
+  it("junta servidor y cola sin duplicar", () => {
+    const ventas = unirVentas([servidor, { ...servidor, id: "v2" }], [pendiente], [], delTurno)
+    expect(ventas.map((v) => v.id).sort()).toEqual(["v1", "v2"])
+  })
+
+  it("una corrección pendiente anula la vieja y suma la nueva", () => {
+    const ventas = unirVentas([servidor], [pendiente], [], delTurno, [correccion(2, 5000)])
+    const vieja = ventas.find((v) => v.id === "v1")!
+    expect(vieja).toMatchObject({ anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true })
+    expect(sePuedeCorregir(vieja)).toBe(false)
+    expect(ventas.find((v) => v.id === "v1b")).toMatchObject({ cantidad: 2, total: 5000, estado: "pendiente", metodo: "sinpe" })
+    expect(calcularTotales(ventas)).toMatchObject({ ventas: 2, fotos: 3, total: 8000, sinpe: 8000, efectivo: 0 })
+  })
+
+  it("borrar (cantidad 0) solo anula la vieja", () => {
+    const ventas = unirVentas([servidor], [], [], delTurno, [correccion(0, 0)])
+    expect(ventas).toHaveLength(1)
+    expect(calcularTotales(ventas).total).toBe(0)
+  })
+})

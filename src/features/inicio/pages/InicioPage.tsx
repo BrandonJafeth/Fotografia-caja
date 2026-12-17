@@ -118,12 +118,12 @@ export default function InicioPage() {
         </div>
       )}
 
-      <nav aria-label="Atajos" className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0">
+      <nav aria-label="Atajos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:flex-wrap">
         {ACCESOS.map(([url, texto, Icono]) => (
           <Link
             key={url}
             to={url}
-            className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary/50"
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 md:rounded-full md:px-4 md:py-2.5"
           >
             <Icono className="size-4 text-acento" />
             {texto}

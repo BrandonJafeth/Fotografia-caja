@@ -80,9 +80,9 @@ export default function ReportesPage() {
       <PageHeader titulo="Reportes" subtitulo={`${nombreLugar} · ${periodo}`} />
 
       <div className={cn(panelClass, "flex flex-col gap-3 p-3")}>
-        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-border bg-background p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-background p-1 sm:grid-cols-5">
           {PRESETS.map(([valor, texto]) => (
-            <button key={valor} type="button" onClick={() => setPreset(valor)} className={cn(pildora(preset === valor), "shrink-0")}>
+            <button key={valor} type="button" onClick={() => setPreset(valor)} className={cn(pildora(preset === valor), "w-full")}>
               {texto}
             </button>
           ))}

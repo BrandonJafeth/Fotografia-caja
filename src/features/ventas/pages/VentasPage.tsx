@@ -11,6 +11,9 @@ import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import { useAnularVenta, useVentasTurno, type VentaVista } from "../hooks/useVentas"
 import { VentaFila } from "../components/VentaFila"
+import { BotonCorregir } from "../components/BotonCorregir"
+import { CorregirVenta } from "../components/CorregirVenta"
+import { sePuedeCorregir } from "../unirVentas"
 import { OperacionesConError } from "../components/OperacionesConError"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 
@@ -26,6 +29,7 @@ export default function VentasPage() {
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
   const [anulando, setAnulando] = useState<VentaVista | null>(null)
+  const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
   const [motivo, setMotivo] = useState("")
   const anular = useAnularVenta()
 
@@ -43,7 +47,7 @@ export default function VentasPage() {
 
   return (
     <Pagina>
-      <PageHeader titulo="Ventas" subtitulo="Por turno. Anular pide un motivo." />
+      <PageHeader titulo="Ventas" subtitulo="Por turno. Corregir cambia fotos o forma de pago; anular pide un motivo." />
       <OperacionesConError />
 
       {!cargandoTurnos && turnos.length === 0 ? (
@@ -78,14 +82,19 @@ export default function VentasPage() {
                   key={v.id}
                   venta={v}
                   accion={
-                    v.estado === "subida" && !v.anulada ? (
-                      <button
-                        type="button"
-                        onClick={() => setAnulando(v)}
-                        className="flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
-                      >
-                        <Ban className="size-4" /> Anular
-                      </button>
+                    sePuedeCorregir(v) ? (
+                      <div className="flex shrink-0 flex-col items-end sm:flex-row">
+                        <BotonCorregir onClick={() => setCorrigiendo(v)} />
+                        {v.estado === "subida" && (
+                          <button
+                            type="button"
+                            onClick={() => setAnulando(v)}
+                            className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                          >
+                            <Ban className="size-4" /> Anular
+                          </button>
+                        )}
+                      </div>
                     ) : null
                   }
                 />
@@ -94,6 +103,8 @@ export default function VentasPage() {
           )}
         </>
       )}
+
+      <CorregirVenta venta={corrigiendo} onCerrar={() => setCorrigiendo(null)} />
 
       <Dialog open={!!anulando} onOpenChange={(o) => !o && setAnulando(null)}>
         <DialogContent className="rounded-3xl">

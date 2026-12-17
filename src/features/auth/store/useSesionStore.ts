@@ -16,6 +16,11 @@ interface SesionState {
   mensajeLogin: string | null
   /** solo super admin: ver la app como otro rol (vista previa) */
   vistaComo: RolVista | null
+  /**
+   * El acceso venció (o lo desactivaron) pero quedan ventas suyas sin subir en este teléfono:
+   * no se cierra sesión hasta que suban, y no se puede vender más.
+   */
+  accesoCerrado: boolean
 
   setSesion: (perfil: Perfil, lugar: Lugar | null) => void
   setPerfil: (perfil: Perfil) => void
@@ -37,8 +42,9 @@ export const useSesionStore = create<SesionState>()(
       metodo: "efectivo",
       mensajeLogin: null,
       vistaComo: null,
+      accesoCerrado: false,
 
-      setSesion: (perfil, lugar) => set({ perfil, lugar, mensajeLogin: null }),
+      setSesion: (perfil, lugar) => set({ perfil, lugar, mensajeLogin: null, accesoCerrado: false }),
       setPerfil: (perfil) => set({ perfil }),
       setLugarSeleccionado: (lugarSeleccionado) => set({ lugarSeleccionado }),
       elegirTurno: (clave, turnoId) => set((s) => ({ turnoElegido: { ...s.turnoElegido, [clave]: turnoId } })),
@@ -46,7 +52,7 @@ export const useSesionStore = create<SesionState>()(
       setMensajeLogin: (mensajeLogin) => set({ mensajeLogin }),
       setVistaComo: (vistaComo) => set({ vistaComo }),
       limpiar: (mensaje = null) =>
-        set({ perfil: null, lugar: null, lugarSeleccionado: null, turnoElegido: {}, mensajeLogin: mensaje, vistaComo: null }),
+        set({ perfil: null, lugar: null, lugarSeleccionado: null, turnoElegido: {}, mensajeLogin: mensaje, vistaComo: null, accesoCerrado: false }),
     }),
     {
       name: "fotografia-caja-sesion",

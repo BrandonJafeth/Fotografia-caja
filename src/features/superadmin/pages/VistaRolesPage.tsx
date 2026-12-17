@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import { Eye } from "lucide-react"
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
-import { ROLES_VISTA, rutaInicial, SECCIONES, seccionesDe, type RolVista } from "@/app/router/permisos"
+import { menuDe, ROLES_VISTA, rutaInicial, SECCIONES, type RolVista } from "@/app/router/permisos"
 import { Pagina, PageHeader } from "@/shared/components/app/Panel"
 import { botonPrimario, panelClass } from "@/shared/components/app/estilos"
 import { ICONOS, NOMBRE_ROL } from "@/shared/components/layout/menu"
@@ -39,7 +39,7 @@ export default function VistaRolesPage() {
       />
 
       {ROLES_VISTA.map((rol) => {
-        const secciones = seccionesDe(rol)
+        const secciones = menuDe(rol)
         return (
           <section key={rol} aria-label={NOMBRE_ROL[rol]} className={cn(panelClass, "p-5")}>
             <h2 className="titular text-2xl text-foreground">{NOMBRE_ROL[rol]}</h2>

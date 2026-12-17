@@ -28,7 +28,7 @@ export function EstadoVentaBadge({ estado, anulada }: { estado: VentaVista["esta
 export function VentaFila({ venta, accion }: { venta: VentaVista; accion?: React.ReactNode }) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-3", venta.anulada && "opacity-60")}>
-      <div className="w-14 shrink-0 text-sm tabular-nums text-muted-foreground">{fmtHora(venta.vendida_en)}</div>
+      <div className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:text-sm">{fmtHora(venta.vendida_en)}</div>
       <div className="min-w-0 flex-1">
         <p className={cn("font-semibold text-foreground", venta.anulada && "line-through")}>
           {venta.cantidad} {venta.cantidad === 1 ? "foto" : "fotos"} · {fmtCRC(venta.total)}

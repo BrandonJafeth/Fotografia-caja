@@ -4,6 +4,9 @@ import { clasificarError } from "./clasificarError"
 import { outbox, useOutboxStore } from "./outboxApp"
 import type { Operacion, ResultadoEnvio, ResultadoSync } from "./outbox"
 
+export const MENSAJE_FALTA_SQL_CORREGIR =
+  "La base todavía no permite corregir ventas subidas (falta correr 002_corregir_ventas_y_vencidos.sql)"
+
 /** Sube una operación. Reintentarla nunca duplica (upsert con ignoreDuplicates por id). */
 export async function enviarOperacion(op: Operacion): Promise<ResultadoEnvio> {
   switch (op.tipo) {
@@ -17,6 +20,13 @@ export async function enviarOperacion(op: Operacion): Promise<ResultadoEnvio> {
       const { error, status } = await supabase
         .from("gastos")
         .upsert(op.datos, { onConflict: "id", ignoreDuplicates: true })
+      return clasificarError(error, status)
+    }
+    case "correccion": {
+      const { error, status } = await supabase.rpc("corregir_venta", op.datos)
+      if (error && (error.code === "PGRST202" || /could not find the function/i.test(error.message))) {
+        return { ok: false, reintentable: false, mensaje: MENSAJE_FALTA_SQL_CORREGIR }
+      }
       return clasificarError(error, status)
     }
     case "corte": {

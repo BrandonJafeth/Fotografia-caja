@@ -8,6 +8,7 @@ import {
   rolEfectivo,
   rutaInicial,
   SECCIONES,
+  menuDe,
   seccionesDe,
   type Seccion,
 } from "./permisos"
@@ -15,14 +16,14 @@ import {
 const esperado: Record<Rol, Seccion[]> = {
   cajero: ["vender", "mis-ventas"],
   impresor: ["corte"],
-  encargado: ["inicio", "vender", "corte", "ventas", "eventos", "gastos", "reportes", "accesos"],
+  encargado: ["inicio", "vender", "corte", "eventos", "ventas", "gastos", "reportes", "accesos"],
   super_admin: [
     "panel",
     "inicio",
     "vender",
     "corte",
-    "ventas",
     "eventos",
+    "ventas",
     "gastos",
     "reportes",
     "accesos",
@@ -57,6 +58,19 @@ describe("guard de rutas por rol", () => {
       }
     })
   }
+
+  it("el menú del super admin es corto; lo demás se abre desde el Resumen", () => {
+    expect(menuDe("super_admin")).toEqual(["panel", "eventos", "ventas", "gastos", "reportes", "accesos", "lugares", "ayuda"])
+    // aunque no estén en el menú, puede entrar
+    for (const s of ["inicio", "vender", "corte", "encargados", "vista-roles"] as Seccion[]) {
+      expect(menuDe("super_admin")).not.toContain(s)
+      expect(resolverAcceso(perfil("super_admin"), s).tipo).toBe("ok")
+    }
+  })
+
+  it("los demás roles ven en el menú todo lo que pueden abrir", () => {
+    for (const rol of ["cajero", "impresor", "encargado"] as Rol[]) expect(menuDe(rol)).toEqual(seccionesDe(rol))
+  })
 
   it("cada rol abre en su pantalla principal", () => {
     expect(rutaInicial("cajero")).toBe("/app/vender")

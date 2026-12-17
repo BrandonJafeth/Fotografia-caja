@@ -6,17 +6,27 @@ import { Dato, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, inicioDelDia } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
+import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
 import { useMisVentas } from "../hooks/useVentas"
 import { VentaFila } from "../components/VentaFila"
+import { BotonCorregir } from "../components/BotonCorregir"
+import { CorregirVenta } from "../components/CorregirVenta"
+import { sePuedeCorregir, type VentaVista } from "../unirVentas"
 
 export default function MisVentasPage() {
   const perfilId = useSesionStore((s) => s.perfil?.id ?? null)
   const [desde] = useState(() => inicioDelDia().toISOString())
+  const lugarId = useSesionStore((s) => s.perfil?.lugar_id ?? null)
   const { ventas, totales, isLoading } = useMisVentas(perfilId, desde)
+  const { data: abiertos, isSuccess: turnosCargados } = useTurnosAbiertos(lugarId)
+  const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
+  // Ya subida: el cajero la corrige mientras el turno siga abierto (después, el encargado)
+  const puede = (v: VentaVista) =>
+    sePuedeCorregir(v) && (v.estado !== "subida" || !turnosCargados || !!abiertos?.some((t) => t.id === v.turno_id))
 
   return (
     <Pagina>
-      <PageHeader titulo="Mis ventas" subtitulo="Ventas de hoy" />
+      <PageHeader titulo="Mis ventas" subtitulo="Ventas de hoy. Si te equivocaste, tocá Corregir." />
       <div className="grid grid-cols-3 gap-2.5">
         <Dato titulo="Ventas" valor={totales.ventas} />
         <Dato titulo="Fotos" valor={totales.fotos} />
@@ -34,10 +44,11 @@ export default function MisVentasPage() {
       ) : (
         <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {ventas.map((v) => (
-            <VentaFila key={v.id} venta={v} />
+            <VentaFila key={v.id} venta={v} accion={puede(v) ? <BotonCorregir onClick={() => setCorrigiendo(v)} /> : null} />
           ))}
         </ul>
       )}
+      <CorregirVenta venta={corrigiendo} onCerrar={() => setCorrigiendo(null)} />
     </Pagina>
   )
 }

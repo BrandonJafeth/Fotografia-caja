@@ -49,6 +49,12 @@ supabase/
 - **Base de datos**: no modificar el esquema sin preguntar. El servidor calcula `ventas.total`, `lugar_id` y `cajero_id`; el cliente manda solo `id, turno_id, cantidad, metodo, vendida_en`.
 - **Ventas, gastos y cortes siempre pasan por el outbox** (`shared/offline`). Nunca insertar ventas directo.
   Subida idempotente: `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`.
+- Corregir ventas: si no subió se edita en la cola (`outbox.editarVenta/quitarVenta`, nunca la que se está enviando);
+  si ya subió va por la cola como op `correccion` → rpc `corregir_venta` (anula la vieja y crea la nueva).
+  Requiere `supabase/migrations/002_corregir_ventas_y_vencidos.sql` (la corre el dueño a mano).
+- Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
+- Menú: `enMenu` en `permisos.ts` deja corto el menú del super admin; lo demás se abre desde el Resumen.
+  Recorrido guiado (driver.js, carga diferida) en `shared/components/recorrido`, pasos por `data-tour`.
 - `calcularPrecio()` debe dar lo mismo que `precio_fotos()` en SQL. Si cambia una, cambiar la otra y los tests.
 - Permisos: agregar secciones en `app/router/permisos.ts` (el menú y el guard salen de ahí) y su test.
 - Supabase-js no borra la sesión cuando el refresh falla por red; no forzar logout por errores de red.

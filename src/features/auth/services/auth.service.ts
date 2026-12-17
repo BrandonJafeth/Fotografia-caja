@@ -2,6 +2,7 @@ import { supabase } from "@/shared/lib/supabase"
 import { queryClient, queryPersister } from "@/shared/lib/queryClient"
 import { MENSAJE_VENCIDO, perfilVigente } from "@/app/router/permisos"
 import type { Lugar, Perfil } from "@/shared/types/database.types"
+import { outbox } from "@/shared/offline/outboxApp"
 import { useSesionStore } from "../store/useSesionStore"
 import { correoDesdeUsuario } from "./credenciales"
 
@@ -70,6 +71,28 @@ export async function cerrarSesion(mensaje?: string) {
 }
 
 /** Refresca el perfil desde el servidor. Devuelve false si hay que sacar al usuario. */
+/** Cantidad de operaciones de este usuario que siguen en la cola del teléfono. */
+export async function pendientesPropias(): Promise<number> {
+  const id = useSesionStore.getState().perfil?.id
+  if (!id) return 0
+  const { pendientes } = await outbox.obtener()
+  return pendientes.filter((o) => o.usuario_id === id).length
+}
+
+/**
+ * Salida por acceso vencido/desactivado. Si quedan ventas suyas sin subir NO cierra sesión
+ * (sin sesión no se pueden subir): marca accesoCerrado y la pantalla pide señal.
+ * Devuelve true si cerró sesión.
+ */
+export async function cerrarSesionSegura(mensaje: string = MENSAJE_VENCIDO): Promise<boolean> {
+  if ((await pendientesPropias()) > 0) {
+    useSesionStore.setState({ accesoCerrado: true, vistaComo: null })
+    return false
+  }
+  await cerrarSesion(mensaje)
+  return true
+}
+
 export async function revisarPerfil(): Promise<boolean> {
   const actual = useSesionStore.getState().perfil
   if (!actual) return false

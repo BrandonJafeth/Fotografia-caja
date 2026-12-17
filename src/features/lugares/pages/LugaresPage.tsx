@@ -211,9 +211,9 @@ export default function LugaresPage() {
       ) : lugares.length === 0 && elegido !== "nuevo" ? (
         <Vacio icono={<MapPin className="size-6" />} titulo="Todavía no hay lugares" />
       ) : (
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+        <div className="flex flex-wrap gap-2">
           {lugares.map((l) => (
-            <button key={l.id} type="button" onClick={() => setElegido(l.id)} className={cn(pildora(elegido === l.id), "shrink-0 border border-border", !l.activo && "line-through")}>
+            <button key={l.id} type="button" onClick={() => setElegido(l.id)} className={cn(pildora(elegido === l.id), "max-w-full truncate border border-border", !l.activo && "line-through")}>
               {l.nombre}
             </button>
           ))}

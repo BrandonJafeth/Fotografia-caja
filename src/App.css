@@ -275,3 +275,64 @@ body {
     animation: none;
   }
 }
+
+/* Recorrido guiado (driver.js): mismos tokens que el resto */
+.driver-popover.recorrido {
+  --driver-popover-font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  max-width: min(320px, calc(100vw - 24px));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+.driver-popover.recorrido,
+.driver-popover.recorrido * {
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+.driver-popover.recorrido .driver-popover-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.driver-popover.recorrido .driver-popover-description {
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+.driver-popover.recorrido .driver-popover-progress-text {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.driver-popover.recorrido .driver-popover-close-btn {
+  color: var(--muted-foreground);
+  width: 40px;
+  height: 40px;
+}
+.driver-popover.recorrido .driver-popover-close-btn:hover {
+  color: var(--popover-foreground);
+}
+.driver-popover.recorrido .driver-popover-footer-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-shadow: none;
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  background-color: transparent;
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+}
+.driver-popover.recorrido .driver-popover-next-btn {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.driver-popover.recorrido .driver-popover-footer-btn:hover {
+  opacity: 0.9;
+}
+.driver-popover.recorrido .driver-popover-arrow-side-left { border-left-color: var(--popover); }
+.driver-popover.recorrido .driver-popover-arrow-side-right { border-right-color: var(--popover); }
+.driver-popover.recorrido .driver-popover-arrow-side-top { border-top-color: var(--popover); }
+.driver-popover.recorrido .driver-popover-arrow-side-bottom { border-bottom-color: var(--popover); }
