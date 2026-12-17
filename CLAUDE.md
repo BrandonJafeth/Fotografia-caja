@@ -56,6 +56,8 @@ supabase/
 - Cierre de caja a ciegas (`features/caja`): el cajero no ve total ni efectivo, solo ventas, fotos y SINPE; al final cuenta el efectivo
   → rpc `cerrar_caja` (una vez por turno; el servidor calcula lo esperado) y `nota_cierre`. Encargado/super admin ven `cierres_caja`
   en Ventas y pueden `reabrir_cierre`. Requiere `supabase/migrations/003_cierre_de_caja.sql` (la corre el dueño a mano).
+- Corte de papel a ciegas del impresor: no ve fotos vendidas, papel esperado ni diferencia (UI por `useRolMenu`, y `estado_corte` le devuelve NULL).
+  Requiere `supabase/migrations/004_corte_ciego_impresor.sql` (la corre el dueño a mano).
 - Accesos se ajustan sin crear otro usuario (`EditarAcceso`): vencimiento (máx. 7 días), nombre, reactivar. PIN perdido = PIN nuevo vía
   Edge Function `crear-acceso` con `{ accion: "nuevo_pin", perfil_id }` (redeploy de la función). Con señal, el vencimiento lo decide el servidor.
 - Listas de Supabase de más de 1000 filas: usar `traerTodo()` (`shared/lib/traerTodo.ts`); en pantalla, `useDeAPoco` + `VerMas`.

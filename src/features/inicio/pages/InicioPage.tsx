@@ -21,7 +21,7 @@ function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarL
   const disponible =
     corte?.papel_inicial === null || corte?.papel_inicial === undefined
       ? null
-      : corte.papel_inicial - Math.max(totales.fotos, corte.fotos_vendidas) - corte.papel_sucio
+      : corte.papel_inicial - Math.max(totales.fotos, corte.fotos_vendidas ?? 0) - corte.papel_sucio
 
   return (
     <div className={cn(panelClass, "p-4")}>

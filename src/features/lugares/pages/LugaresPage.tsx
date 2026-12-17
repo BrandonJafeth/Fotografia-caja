@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { Loader2, MapPin, Plus, Save } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2, MapPin, Plus, Save } from "lucide-react"
 import { sileo } from "sileo"
 import { calcularPrecio } from "@/features/precios/calcularPrecio"
-import { Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass, pildora, textoVerde } from "@/shared/components/app/estilos"
+import { BotonRecorrido, Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
+import { botonPrimario, botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, mensajeError } from "@/shared/lib/formato"
 import type { Lugar, ModoExtra, Paquete } from "@/shared/types/database.types"
 import { cn } from "@/shared/utils"
@@ -364,69 +364,125 @@ function Paquetes({ lugar }: { lugar: Lugar }) {
   )
 }
 
+/** Tarjeta de un lugar en la lista: lo importante a la vista sin tener que abrirlo. */
+function TarjetaLugar({ lugar, paquetes, onAbrir }: { lugar: Lugar; paquetes: Paquete[]; onAbrir: () => void }) {
+  const activos = paquetes.filter((p) => p.activo).sort((a, b) => a.cantidad - b.cantidad)
+  const mayor = activos.at(-1)
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onClick={onAbrir}
+        className={cn(panelClass, "flex h-full w-full flex-col gap-3 p-4 text-left transition hover:border-primary/50 active:scale-[0.99]", !lugar.activo && "apagado")}
+      >
+        <span className="flex w-full items-start gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="block break-words font-semibold leading-snug text-foreground">{lugar.nombre}</span>
+            <span className="block text-sm text-muted-foreground">
+              Foto suelta <span className="cifra font-semibold text-foreground">{fmtCRC(lugar.precio_foto)}</span>
+              {!lugar.activo && " · inactivo"}
+            </span>
+          </span>
+          <ChevronRight className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </span>
+
+        {activos.length > 0 ? (
+          <span className="flex flex-wrap gap-1.5" aria-label="Paquetes">
+            {activos.map((p) => (
+              <span key={p.id} className="cifra rounded-lg border border-border bg-background px-2 py-1 text-xs text-foreground">
+                {p.cantidad} {p.cantidad === 1 ? "foto" : "fotos"} · <span className="font-semibold">{fmtCRC(p.precio)}</span>
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="text-xs text-aviso">Sin paquetes: todo se cobra por foto suelta</span>
+        )}
+
+        <span className="text-xs text-muted-foreground">
+          {mayor &&
+            (lugar.modo_extra === "por_foto"
+              ? `Más de ${mayor.cantidad}: ${fmtCRC(lugar.precio_extra)} cada foto de más`
+              : `Más de ${mayor.cantidad}: vuelve a contar por paquetes`)}
+          {mayor && " · "}
+          Hoja {fmtCRC(lugar.costo_hoja)}
+        </span>
+      </button>
+    </li>
+  )
+}
+
 export default function LugaresPage() {
   const { data: lugares = [], isLoading } = useLugares()
+  const { data: paquetes = [] } = usePaquetes(null)
   const [elegido, setElegido] = useState<string | "nuevo" | null>(null)
   const lugar = elegido && elegido !== "nuevo" ? (lugares.find((l) => l.id === elegido) ?? null) : null
+  const ordenados = [...lugares].sort((a, b) => Number(b.activo) - Number(a.activo) || a.nombre.localeCompare(b.nombre))
+
+  const abrir = (id: string | "nuevo" | null) => {
+    setElegido(id)
+    window.scrollTo({ top: 0 })
+  }
+
+  // Detalle: un lugar (o uno nuevo) a pantalla completa, con vuelta a la lista
+  if (elegido === "nuevo" || lugar) {
+    return (
+      <Pagina>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => abrir(null)} className="-ml-2 flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-acento hover:bg-accent">
+            <ChevronLeft className="size-4" /> Todos los lugares
+          </button>
+          <BotonRecorrido compacto />
+        </div>
+        {lugar ? (
+          <>
+            <h1 className="titular break-words text-[1.75rem] leading-tight text-foreground">{lugar.nombre}</h1>
+            <Panel>
+              <FormLugar
+                key={`${lugar.id}-${lugar.precio_foto}-${lugar.precio_extra}-${lugar.modo_extra}-${lugar.costo_hoja}-${lugar.activo}`}
+                lugar={lugar}
+                onGuardado={() => undefined}
+              />
+            </Panel>
+            <h2 className="font-bold text-foreground">Paquetes</h2>
+            <p className="-mt-2 text-sm text-muted-foreground">
+              Cambiá la cantidad o el precio y tocá Guardar. Un paquete desactivado no se usa al cobrar.
+            </p>
+            <Paquetes lugar={lugar} />
+          </>
+        ) : (
+          <>
+            <h1 className="titular text-[1.75rem] leading-tight text-foreground">Nuevo lugar</h1>
+            <Panel>
+              <FormLugar lugar={null} onGuardado={(l) => abrir(l.id)} />
+            </Panel>
+          </>
+        )}
+      </Pagina>
+    )
+  }
 
   return (
     <Pagina>
       <PageHeader
         titulo="Lugares y precios"
-        ayuda="Cada lugar tiene sus precios. Un paquete es un precio especial por cierta cantidad de fotos (ej.: 4 fotos por ₡10 000). Lo que no sea paquete se cobra por foto. La caja calcula el total sola."
+        ayuda="Cada lugar tiene sus precios. Un paquete es un precio especial por cierta cantidad de fotos (ej.: 4 fotos por ₡10 000). Lo que no sea paquete se cobra por foto. Tocá un lugar para cambiarlo."
         accion={
-          <button type="button" className={cn(botonSecundario, "py-2")} onClick={() => setElegido("nuevo")}>
+          <button type="button" className={cn(botonSecundario, "py-2")} onClick={() => abrir("nuevo")}>
             <Plus className="size-4" /> Lugar
           </button>
         }
       />
 
       {isLoading && lugares.length === 0 ? (
-        <div className={cn(panelClass, "h-24 animate-pulse")} />
-      ) : lugares.length === 0 && elegido !== "nuevo" ? (
-        <Vacio icono={<MapPin className="size-6" />} titulo="Todavía no hay lugares" />
+        <div className={cn(panelClass, "h-40 animate-pulse")} />
+      ) : lugares.length === 0 ? (
+        <Vacio icono={<MapPin className="size-6" />} titulo="Todavía no hay lugares" texto="Tocá + Lugar para crear el primero." />
       ) : (
-        <div data-tour="lista-lugares" className="flex flex-wrap gap-2">
-          {lugares.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              onClick={() => setElegido(l.id)}
-              className={cn(
-                pildora(elegido === l.id),
-                "max-w-full whitespace-normal break-words border border-border text-left leading-snug",
-                !l.activo && elegido !== l.id && "apagado",
-              )}
-            >
-              {l.nombre}
-              {!l.activo && <span className="font-normal"> · inactivo</span>}
-            </button>
+        <ul data-tour="lista-lugares" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {ordenados.map((l) => (
+            <TarjetaLugar key={l.id} lugar={l} paquetes={paquetes.filter((p) => p.lugar_id === l.id)} onAbrir={() => abrir(l.id)} />
           ))}
-        </div>
-      )}
-
-      {elegido === "nuevo" && (
-        <Panel>
-          <p className="mb-3 font-bold text-foreground">Nuevo lugar</p>
-          <FormLugar lugar={null} onGuardado={(l) => setElegido(l.id)} />
-        </Panel>
-      )}
-
-      {lugar && (
-        <>
-          <Panel>
-            <FormLugar
-              key={`${lugar.id}-${lugar.precio_foto}-${lugar.precio_extra}-${lugar.modo_extra}-${lugar.costo_hoja}-${lugar.activo}`}
-              lugar={lugar}
-              onGuardado={() => undefined}
-            />
-          </Panel>
-          <p className="font-bold text-foreground">Paquetes de {lugar.nombre}</p>
-          <p className="-mt-2 text-sm text-muted-foreground">
-            Cambiá la cantidad o el precio y tocá Guardar. Un paquete desactivado no se usa al cobrar.
-          </p>
-          <Paquetes lugar={lugar} />
-        </>
+        </ul>
       )}
     </Pagina>
   )

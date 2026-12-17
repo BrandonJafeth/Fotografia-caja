@@ -13,7 +13,7 @@ const QUE_HACE: Record<RolVista, { resumen: string; vence: string }> = {
     vence: "Vence (16 h por defecto, máximo 7 días).",
   },
   impresor: {
-    resumen: "Hace el corte de papel del turno: papel inicial, hojas dañadas y papel final.",
+    resumen: "Hace el corte de papel a ciegas: anota papel inicial, hojas dañadas y papel final, sin ver cuántas fotos se vendieron ni si cuadra.",
     vence: "Vence (16 h por defecto, máximo 7 días).",
   },
   encargado: {

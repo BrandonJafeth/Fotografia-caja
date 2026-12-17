@@ -89,6 +89,7 @@ const PASOS: Record<string, Paso[]> = {
     TURNO,
     { en: "papel", titulo: "Contá el papel", texto: "Hojas con que empezó, hojas que salieron mal y hojas que quedan al final.", lado: "bottom" },
     { en: "cuenta-papel", titulo: "¿Cuadra?", texto: "La app compara con las fotos vendidas y te dice si sobra o falta papel.", lado: "top" },
+    { en: "corte-ciego", titulo: "Contá a ciegas", texto: "Anotá solo lo que ves. Si el papel cuadra con lo vendido lo revisa el encargado.", lado: "top" },
     { en: "guardar-corte", titulo: "Guardar o cerrar", texto: "Guardar deja el turno abierto. Cerrar turno termina las ventas de ese turno.", lado: "top" },
   ],
   "/app/eventos": [
@@ -121,7 +122,7 @@ const PASOS: Record<string, Paso[]> = {
   ],
   "/app/lugares": [
     EXPLICACION,
-    { en: "lista-lugares", titulo: "Tus lugares", texto: "Tocá uno para cambiar sus precios, o + Lugar para crear otro.", lado: "bottom" },
+    { en: "lista-lugares", titulo: "Tus lugares", texto: "Cada tarjeta muestra foto suelta, paquetes y costo de hoja. Tocá una para cambiarla, o + Lugar para crear otro.", lado: "bottom" },
     { en: "form-lugar", titulo: "Precios del lugar", texto: "Precio de foto suelta, costo del papel y qué pasa si llevan más fotos que el paquete más grande (con ejemplo).", lado: "top" },
     { en: "probar-precio", titulo: "Probá el precio", texto: "Escribí cuántas fotos y ves cuánto cobraría la caja.", lado: "top" },
     { en: "paquetes", titulo: "Paquetes", texto: "Precio especial por cantidad. Cambiá y tocá Guardar.", lado: "top" },

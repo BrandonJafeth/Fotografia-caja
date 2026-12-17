@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
-import { Loader2, Lock, Printer } from "lucide-react"
+import { EyeOff, Loader2, Lock, Printer } from "lucide-react"
 import { sileo } from "sileo"
-import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
+import { useLugarActivo, useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
@@ -58,6 +58,8 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
 
   const cerrado = turno.estado === "cerrado"
   const soloLectura = cerrado && rol === "impresor"
+  // Corte a ciegas: el impresor no ve fotos vendidas ni si cuadra (SQL 004 tampoco se lo manda)
+  const ciego = useRolMenu() === "impresor"
   const fotos = estado?.fotos_vendidas ?? 0
   const { esperado, diferencia } = cuentaPapel(aNumero(inicial), fotos, aNumero(sucio) ?? 0, aNumero(final))
   const cuadra = diferencia === 0
@@ -92,26 +94,39 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
         <CampoPapel id="final" etiqueta="Papel final" valor={final} onCambio={setFinal} deshabilitado={soloLectura} />
       </div>
 
-      <div data-tour="cuenta-papel" className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
-        <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-muted-foreground">Fotos vendidas</p>
-          <p className="mt-1 cifra text-3xl font-bold text-foreground">{fotos}</p>
-        </div>
-        <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-muted-foreground">Papel esperado</p>
-          <p className="mt-1 cifra text-3xl font-bold text-foreground">{esperado ?? "—"}</p>
-        </div>
-        <div className="p-4 text-center">
-          <p className="text-xs font-semibold text-muted-foreground">Diferencia</p>
-          <p className={cn("mt-1 cifra text-3xl font-bold", diferencia === null ? "text-muted-foreground" : cuadra ? textoVerde : textoNaranja)}>
-            {diferencia === null ? "—" : diferencia > 0 ? `+${diferencia}` : diferencia}
+      {ciego ? (
+        <div data-tour="corte-ciego" className={cn(panelClass, "flex gap-3 p-4 text-sm text-muted-foreground")}>
+          <EyeOff className="mt-0.5 size-4 shrink-0 text-acento" aria-hidden />
+          <p>
+            {cerrado
+              ? "Corte entregado. El encargado revisa si el papel cuadró con lo vendido."
+              : "Contá las hojas con calma y anotá lo que ves. Si cuadra o no con lo vendido lo revisa el encargado."}
           </p>
         </div>
-      </div>
-      {diferencia !== null && (
-        <p className={cn("-mt-2 text-center text-sm font-semibold", cuadra ? textoVerde : textoNaranja)}>
-          {cuadra ? "El papel cuadra" : diferencia > 0 ? `Sobran ${diferencia} hojas` : `Faltan ${-diferencia} hojas`}
-        </p>
+      ) : (
+        <>
+        <div data-tour="cuenta-papel" className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
+          <div className="p-4 text-center">
+            <p className="text-xs font-semibold text-muted-foreground">Fotos vendidas</p>
+            <p className="mt-1 cifra text-3xl font-bold text-foreground">{fotos}</p>
+          </div>
+          <div className="p-4 text-center">
+            <p className="text-xs font-semibold text-muted-foreground">Papel esperado</p>
+            <p className="mt-1 cifra text-3xl font-bold text-foreground">{esperado ?? "—"}</p>
+          </div>
+          <div className="p-4 text-center">
+            <p className="text-xs font-semibold text-muted-foreground">Diferencia</p>
+            <p className={cn("mt-1 cifra text-3xl font-bold", diferencia === null ? "text-muted-foreground" : cuadra ? textoVerde : textoNaranja)}>
+              {diferencia === null ? "—" : diferencia > 0 ? `+${diferencia}` : diferencia}
+            </p>
+          </div>
+        </div>
+        {diferencia !== null && (
+          <p className={cn("-mt-2 text-center text-sm font-semibold", cuadra ? textoVerde : textoNaranja)}>
+            {cuadra ? "El papel cuadra" : diferencia > 0 ? `Sobran ${diferencia} hojas` : `Faltan ${-diferencia} hojas`}
+          </p>
+        )}
+        </>
       )}
       {cortePendiente && <p className={cn("text-center text-sm", textoNaranja)}>Hay un corte guardado sin subir todavía.</p>}
 
@@ -153,6 +168,7 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
 
 export default function CortePage() {
   const lugarActivo = useLugarActivo()
+  const ciego = useRolMenu() === "impresor"
   const { data: turnos = [], isLoading } = useTurnosRecientes(lugarActivo)
   const [elegido, setElegido] = useState<string | null>(null)
   const turnoId = useMemo(() => {
@@ -167,9 +183,16 @@ export default function CortePage() {
       <PageHeader
         titulo="Corte de papel"
         ayuda={
-          <>
-            Al terminar el turno se cuenta el papel para saber si cuadra. La cuenta es: <b className="font-semibold">papel con que empezó − fotos vendidas − hojas que salieron mal = papel que debería quedar</b>. Si sobra o falta, la app lo avisa.
-          </>
+          ciego ? (
+            <>
+              Al terminar el turno contá el papel: <b className="font-semibold">hojas con que empezaste, hojas que salieron mal y hojas que quedan</b>. Anotá lo que
+              ves; la cuenta con lo vendido la hace el encargado.
+            </>
+          ) : (
+            <>
+              Al terminar el turno se cuenta el papel para saber si cuadra. La cuenta es: <b className="font-semibold">papel con que empezó − fotos vendidas − hojas que salieron mal = papel que debería quedar</b>. Si sobra o falta, la app lo avisa. El impresor no ve las fotos vendidas ni si cuadra: cuenta a ciegas.
+            </>
+          )
         }
       />
       {!isLoading && turnos.length === 0 ? (

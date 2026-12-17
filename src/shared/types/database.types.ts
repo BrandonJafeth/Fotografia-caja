@@ -362,7 +362,7 @@ export type Database = {
           turno_id: string
           estado: Database["public"]["Enums"]["estado_turno"]
           papel_inicial: number | null
-          fotos_vendidas: number
+          fotos_vendidas: number | null
           papel_sucio: number
           papel_final: number | null
           papel_esperado: number | null
@@ -419,7 +419,7 @@ export type Database = {
           turno_id: string
           estado: Database["public"]["Enums"]["estado_turno"]
           papel_inicial: number | null
-          fotos_vendidas: number
+          fotos_vendidas: number | null
           papel_sucio: number
           papel_final: number | null
           papel_esperado: number | null
