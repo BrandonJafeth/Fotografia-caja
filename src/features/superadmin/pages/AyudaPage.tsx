@@ -41,8 +41,12 @@ export default function AyudaPage() {
       <Bloque titulo="Un evento, de principio a fin">
         <Pasos>
           <li>
-            <Link to="/app/eventos" className="font-semibold text-acento underline underline-offset-2">Eventos y turnos</Link>: creá el evento y
-            abrí un turno. Sin turno abierto no se puede vender.
+            <Link to="/app/lugares" className="font-semibold text-acento underline underline-offset-2">Lugares y precios</Link>: fijate que el lugar
+            exista y tenga su lista de precios. Si no está, agregalo.
+          </li>
+          <li>
+            <Link to="/app/eventos" className="font-semibold text-acento underline underline-offset-2">Eventos y turnos</Link>: creá el evento en
+            ese lugar y abrí un turno. Sin turno abierto no se puede vender.
           </li>
           <li>
             <Link to="/app/accesos" className="font-semibold text-acento underline underline-offset-2">Accesos</Link>: dale usuario y PIN al cajero
@@ -55,6 +59,10 @@ export default function AyudaPage() {
             gastos y la ganancia.
           </li>
         </Pasos>
+        <p>
+          <b className="font-semibold text-foreground">¿Lo creaste en el lugar equivocado?</b> No hay que hacerlo otra vez: en Eventos tocá <i>Editar</i> y{" "}
+          <i>Pasarlo a otro</i>.
+        </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
@@ -102,7 +110,7 @@ export default function AyudaPage() {
               </button>
             </div>
           </li>
-          <li>Volvé a la app y entrá con ese correo y contraseña. Abrís en el Panel global.</li>
+          <li>Volvé a la app y entrá con ese correo y contraseña. Abrís en el Resumen.</li>
         </Pasos>
       </Bloque>
 
@@ -119,7 +127,7 @@ export default function AyudaPage() {
             <b className="font-semibold text-foreground">Cajeros e impresores</b>: los crea el encargado (o vos) en <i>Accesos</i>. Vencen solos, 16 horas
             por defecto.
           </li>
-          <li>Si alguien olvida el PIN no se recupera: se crea un acceso nuevo y se desactiva el anterior.</li>
+          <li>Si alguien olvida el PIN, en <i>Accesos</i> tocá su nombre y <i>Darle un PIN nuevo</i>. El usuario sigue siendo el mismo.</li>
         </Pasos>
       </Bloque>
 

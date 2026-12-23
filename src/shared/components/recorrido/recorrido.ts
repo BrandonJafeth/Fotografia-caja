@@ -41,7 +41,7 @@ const EXPLICACION: Paso = {
 const LUGAR: Paso = {
   en: "lugar",
   titulo: "¿Qué lugar?",
-  texto: "Arriba están los lugares que tienen turno abierto hoy (punto verde). “Otro” busca entre todos. “Todos” junta todo.",
+  texto: "Acá dice qué lugar estás viendo. Tocá para cambiarlo: salen los que tienen evento abierto y podés buscar cualquier otro por el nombre. “Todos” junta todo.",
   lado: "bottom",
 }
 const TURNO: Paso = {
@@ -53,10 +53,10 @@ const TURNO: Paso = {
 
 const PASOS: Record<string, Paso[]> = {
   "/app/panel": [
-    { en: "total-hoy", titulo: "Lo vendido hoy", texto: "La suma de todos los lugares (o solo del que estás atendiendo). Se actualiza sola cada minuto.", lado: "bottom" },
+    { en: "total-hoy", titulo: "Lo vendido hoy", texto: "Efectivo, SINPE y el total. Se actualiza solo cada minuto.", lado: "bottom" },
     { en: "revisar", titulo: "Para revisar", texto: "Si algo se quedó abierto o falta un encargado, aparece acá.", lado: "bottom" },
-    { en: "tareas", titulo: "¿Qué querés hacer?", texto: "Cada botón te lleva directo a esa tarea. No hace falta buscar en el menú.", lado: "top" },
-    { en: "lugares", titulo: "Tus lugares", texto: "Si hoy te toca atender uno, tocalo: el Resumen se vuelve el de ese lugar, con Vender y Corte de papel a la mano.", lado: "top" },
+    { en: "tareas", titulo: "¿Qué querés hacer?", texto: "Cada línea te lleva directo a esa tarea. No hace falta buscar en el menú.", lado: "top" },
+    { en: "lugares", titulo: "Tus lugares", texto: "Los que tienen evento abierto. Tocá uno para ver y trabajar solo con ese.", lado: "top" },
     LUGAR,
     MENU,
     PENDIENTES,
@@ -81,7 +81,7 @@ const PASOS: Record<string, Paso[]> = {
     TURNO,
     { en: "totales", titulo: "Totales del turno", texto: "Ventas, fotos y plata del turno elegido. Las anuladas no cuentan.", lado: "bottom" },
     { en: "cierres-caja", titulo: "Cierres de caja", texto: "Cuánto efectivo entregó cada cajero y si cuadró. Si se equivocó al escribir, “Que vuelva a contar”.", lado: "top" },
-    { en: "lista-ventas", titulo: "Corregir o anular", texto: "Corregir cambia fotos o forma de pago. Anular pide un motivo. Siempre queda el registro.", lado: "top" },
+    { en: "lista-ventas", titulo: "Corregir o anular", texto: "Corregir cambia fotos o forma de pago. Anular pide un motivo. El super admin puede corregir otra vez una ya corregida.", lado: "top" },
     LUGAR,
   ],
   "/app/corte": [
@@ -94,9 +94,10 @@ const PASOS: Record<string, Paso[]> = {
   ],
   "/app/eventos": [
     EXPLICACION,
-    { en: "nuevo-evento", titulo: "Nuevo evento", texto: "Elegí el lugar, la fecha y el turno (mañana, tarde…). El nombre es opcional.", lado: "bottom" },
+    { en: "nuevo-evento", titulo: "Nuevo evento", texto: "Primero elegís el lugar; después el día y el turno (mañana, tarde…). El botón final dice en qué lugar se crea.", lado: "bottom" },
+    { en: "estimado", titulo: "¿Cuánto papel llevar?", texto: "Poné más o menos cuánta gente viene y cuántos compran. La app calcula las hojas para un buen día y, con los eventos pasados, te sugiere los números.", lado: "top" },
     { en: "filtro-eventos", titulo: "Abiertos y cerrados", texto: "Los cerrados quedan guardados acá por si hay que revisarlos o reabrirlos.", lado: "bottom" },
-    { en: "evento", titulo: "Cada evento", texto: "Ves lo vendido, los gastos y la ganancia. Tocá un turno para ver sus ventas, o Editar para cambiar nombre o fecha.", lado: "top" },
+    { en: "evento", titulo: "Cada evento", texto: "Ves lo vendido, los gastos y la ganancia. Tocá un turno para ver sus ventas. En Editar cambiás nombre o fecha, y el super admin puede pasarlo a otro lugar.", lado: "top" },
     LUGAR,
   ],
   "/app/gastos": [
@@ -108,13 +109,14 @@ const PASOS: Record<string, Paso[]> = {
   "/app/reportes": [
     EXPLICACION,
     { en: "periodo", titulo: "¿De qué fechas?", texto: "Hoy, la semana, el mes o las fechas que quieras.", lado: "bottom" },
-    { en: "por-evento", titulo: "Por evento", texto: "Cuánto vendió y ganó cada evento, ya restando papel y gastos.", lado: "top" },
+    { en: "por-lugar", titulo: "Lugar por lugar", texto: "Tocá uno para entrar y ver solo ese lugar.", lado: "top" },
+    { en: "por-evento", titulo: "Evento por evento", texto: "Tocá uno para ver sus ventas, corte de papel y gastos, y entrar a cada pantalla.", lado: "top" },
     LUGAR,
   ],
   "/app/accesos": [
     EXPLICACION,
     { en: "form-acceso", titulo: "Dar acceso", texto: "Nombre, trabajo y lugar. La app crea el usuario y un PIN que se ve una sola vez: mandalo por WhatsApp desde ahí.", lado: "bottom" },
-    { en: "lista-accesos", titulo: "Quién tiene acceso", texto: "Con cuándo vence cada uno. Desactivar le quita la entrada de inmediato.", lado: "top" },
+    { en: "lista-accesos", titulo: "Quién tiene acceso", texto: "Con cuándo vence cada uno. Los vencidos quedan aparte, abajo. Desactivar le quita la entrada de inmediato.", lado: "top" },
   ],
   "/app/encargados": [
     EXPLICACION,
@@ -122,10 +124,9 @@ const PASOS: Record<string, Paso[]> = {
   ],
   "/app/lugares": [
     EXPLICACION,
-    { en: "lista-lugares", titulo: "Tus lugares", texto: "Cada tarjeta muestra foto suelta, paquetes y costo de hoja. Tocá una para cambiarla, o + Lugar para crear otro.", lado: "bottom" },
-    { en: "form-lugar", titulo: "Precios del lugar", texto: "Precio de foto suelta, costo del papel y qué pasa si llevan más fotos que el paquete más grande (con ejemplo).", lado: "top" },
-    { en: "probar-precio", titulo: "Probá el precio", texto: "Escribí cuántas fotos y ves cuánto cobraría la caja.", lado: "top" },
-    { en: "paquetes", titulo: "Paquetes", texto: "Precio especial por cantidad. Cambiá y tocá Guardar.", lado: "top" },
+    { en: "lista-lugares", titulo: "Tus lugares", texto: "Cada tarjeta muestra su lista de precios. Tocá una para cambiarla.", lado: "bottom" },
+    { en: "paquetes", titulo: "Lista de precios", texto: "Una línea por cada cantidad de fotos. La X quita una línea; abajo se agrega otra. Al final hay un solo botón para guardar todo.", lado: "bottom" },
+    { en: "probar-precio", titulo: "Probá el precio", texto: "Escribí cuántas fotos y ves cuánto cobraría la caja, aun antes de guardar.", lado: "top" },
   ],
   "/app/vista-roles": [
     EXPLICACION,

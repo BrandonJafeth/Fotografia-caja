@@ -131,6 +131,13 @@ export type Database = {
           lugar_id: string
           nombre: string
           fecha: string
+          personas: number | null
+          fotos_por_persona: number | null
+          tipo: string | null
+          personas_exacto: boolean
+          compran_de_10: number | null
+          personas_reales: number | null
+          papel_agotado: boolean | null
           cerrado: boolean
           creado_por: string | null
           creado_en: string
@@ -140,6 +147,13 @@ export type Database = {
           lugar_id: string
           nombre: string
           fecha?: string
+          personas?: number | null
+          fotos_por_persona?: number | null
+          tipo?: string | null
+          personas_exacto?: boolean
+          compran_de_10?: number | null
+          personas_reales?: number | null
+          papel_agotado?: boolean | null
           cerrado?: boolean
           creado_por?: string | null
           creado_en?: string
@@ -149,6 +163,13 @@ export type Database = {
           lugar_id?: string
           nombre?: string
           fecha?: string
+          personas?: number | null
+          fotos_por_persona?: number | null
+          tipo?: string | null
+          personas_exacto?: boolean
+          compran_de_10?: number | null
+          personas_reales?: number | null
+          papel_agotado?: boolean | null
           cerrado?: boolean
           creado_por?: string | null
           creado_en?: string
@@ -407,6 +428,10 @@ export type Database = {
         }
         Returns: string | null
       }
+      mover_evento: {
+        Args: { p_evento: string; p_lugar: string; p_perfiles?: string[] }
+        Returns: undefined
+      }
       registrar_corte: {
         Args: {
           p_turno: string
@@ -424,6 +449,21 @@ export type Database = {
           papel_final: number | null
           papel_esperado: number | null
           diferencia: number | null
+        }[]
+      }
+      historial_eventos: {
+        Args: { p_limite?: number }
+        Returns: {
+          id: string
+          lugar_id: string
+          lugar: string
+          nombre: string
+          tipo: string | null
+          personas: number | null
+          fotos: number
+          ventas: number
+          papel_sucio: number
+          papel_agotado: boolean
         }[]
       }
       reporte_eventos: {

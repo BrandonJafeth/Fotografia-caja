@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router-dom"
 import { Clock3, Loader2, Minus, Pencil, Plus, Trash2, Wallet } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
-import { useEventos } from "@/features/eventos/hooks/useEventos"
+import { useEventosConElegido } from "@/features/eventos/hooks/useEventos"
 import { ElegirLista } from "@/shared/components/app/ElegirLista"
+import { BotonVolver } from "@/shared/components/app/BotonVolver"
 import { Dato, Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, campoClass, panelClass, pildora, textoNaranja } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
@@ -17,13 +18,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 export default function GastosPage() {
   const usuarioId = useSesionStore((s) => s.perfil!.id)
   const lugarActivo = useLugarActivo()
-  const { data: eventos = [], isLoading: cargandoEventos } = useEventos(lugarActivo)
   // ?evento=… viene de Eventos
   const [params] = useSearchParams()
   const [elegido, setElegido] = useState<string | null>(() => params.get("evento"))
+  const { eventos, isLoading: cargandoEventos } = useEventosConElegido(lugarActivo, elegido)
   const evento = useMemo(
-    () => eventos.find((e) => e.id === elegido) ?? eventos.find((e) => !e.cerrado) ?? eventos[0] ?? null,
-    [eventos, elegido],
+    () => cargandoEventos ? null : eventos.find((e) => e.id === elegido) ?? eventos.find((e) => !e.cerrado) ?? eventos[0] ?? null,
+    [eventos, elegido, cargandoEventos],
   )
 
   const { gastos, total, isLoading } = useGastos(evento?.id ?? null)
@@ -65,6 +66,7 @@ export default function GastosPage() {
 
   return (
     <Pagina>
+      <BotonVolver />
       <PageHeader
         titulo="Gastos"
         ayuda="Anotá lo que se paga en cada evento: ayudantes, impresor, transporte, comida… Si son varias personas, poné cuántas y cuánto a cada una; la app saca el total. Los gastos se restan de lo vendido para calcular la ganancia."
@@ -75,6 +77,8 @@ export default function GastosPage() {
         <>
           <ElegirLista
             tour="elegir-evento"
+            que="eventos"
+            sinResultado="No está entre los últimos eventos. Los más viejos se abren desde Reportes."
             etiqueta="Evento"
             valor={evento?.id ?? null}
             onCambio={setElegido}
@@ -178,6 +182,16 @@ export default function GastosPage() {
                 <span className="cifra shrink-0 text-lg font-bold text-foreground">{fmtCRC(totalNuevo)}</span>
               </div>
 
+              {evento && (
+                <p className="-mb-2 text-sm text-muted-foreground">
+                  Se anota en{" "}
+                  <b className="font-semibold text-foreground">
+                    {evento.nombre}
+                    {evento.lugares && evento.lugares.nombre !== evento.nombre ? `, ${evento.lugares.nombre}` : ""}
+                  </b>{" "}
+                  ({fmtFecha(evento.fecha)})
+                </p>
+              )}
               <button type="submit" className={botonPrimario} disabled={!evento || agregar.isPending || !conceptoFinal || !(totalNuevo > 0)}>
                 {agregar.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Agregar gasto
               </button>

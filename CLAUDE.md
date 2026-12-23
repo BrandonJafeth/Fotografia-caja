@@ -33,7 +33,7 @@ src/
 │   ├── caja/            # cierre de caja a ciegas del cajero (003)
 │   ├── accesos/         # crear-acceso (Edge Function) + desactivar perfiles
 │   ├── lugares/         # Lugares, paquetes y precios (super admin)
-│   ├── superadmin/      # Panel global, Encargados, Ver como cada rol, Cómo entrar
+│   ├── superadmin/      # Resumen (PanelGlobalPage), Encargados, Ver como cada rol, Ayuda
 │   └── inicio/
 ├── shared/
 │   ├── offline/         # outbox.ts (cola pura), outboxApp.ts (IndexedDB + store UI), sync.ts, clasificarError.ts
@@ -58,8 +58,21 @@ supabase/
   en Ventas y pueden `reabrir_cierre`. Requiere `supabase/migrations/003_cierre_de_caja.sql` (la corre el dueño a mano).
 - Corte de papel a ciegas del impresor: no ve fotos vendidas, papel esperado ni diferencia (UI por `useRolMenu`, y `estado_corte` le devuelve NULL).
   Requiere `supabase/migrations/004_corte_ciego_impresor.sql` (la corre el dueño a mano).
+- Super admin: corrige las veces que haga falta (en una "Corregida" se abre la vigente, `corregibleDeAnulada`), vuelve a poner una anulada y pasa
+  un evento a otro lugar (rpc `mover_evento`). Requiere `supabase/migrations/005_seguridad_y_super_admin.sql` (la corre el dueño a mano), que
+  también cierra huecos de permisos: en SQL, `mi_rol()` puede dar NULL → usar `coalesce(..., false)` en todo chequeo dentro de un `if`.
+- El registro público de Supabase Auth va apagado: los accesos solo los crea `crear-acceso`.
+- Crear evento o acceso: el lugar siempre se muestra y se elige en el formulario; nunca usar callado el de la barra de arriba.
+- Estimado de papel (`features/eventos/utils/estimado.ts`): personas × compran de cada 10 × fotos por comprador; se recomienda el papel de un buen día
+  (percentil 80), no el promedio. Aprende de eventos cerrados (rpc `historial_eventos`; mismo tipo → mismo lugar); si faltó papel, ese evento no baja el promedio.
+  Sin historia no inventa. Requiere `supabase/migrations/006_estimado_de_papel.sql` (la corre el dueño a mano; sin ella, no mandar esas columnas: `soloCambios`).
+- Precios de un lugar: una sola lista con un solo Guardar (`features/lugares/listaPrecios.ts`); quitar una línea = desactivar el paquete.
+- Enlaces entre pantallas: `?turno=`/`?evento=` + `&de=reporte|eventos|resumen` (muestra `BotonVolver`). Usar `useTurnosConElegido`/`useEventosConElegido`.
 - Accesos se ajustan sin crear otro usuario (`EditarAcceso`): vencimiento (máx. 7 días), nombre, reactivar. PIN perdido = PIN nuevo vía
   Edge Function `crear-acceso` con `{ accion: "nuevo_pin", perfil_id }` (redeploy de la función). Con señal, el vencimiento lo decide el servidor.
+- Pensar cada lista para 50 lugares: barra de arriba (`BarraLugares`) en una sola fila y solo con lugares con evento abierto (`useLugaresConEvento`);
+  con más de 8 opciones, buscador (`Buscador` + `coincide` de `shared/lib/buscar.ts`; `ElegirLista` ya lo trae). Nunca unir nombres sin tope en un aviso.
+  Eventos y turnos recientes = todos los abiertos + los últimos 30 cerrados/turnos.
 - Listas de Supabase de más de 1000 filas: usar `traerTodo()` (`shared/lib/traerTodo.ts`); en pantalla, `useDeAPoco` + `VerMas`.
 - Cada pantalla: `PageHeader` con `ayuda` (explicación) y botón Recorrido; pasos en `recorrido.ts` por ruta, anclas `data-tour`.
 - Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
@@ -77,7 +90,7 @@ React Query: stale 5 min, gc 7 días, `networkMode: offlineFirst`, caché persis
 
 ## Storage keys
 
-Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `-tema`, IndexedDB `fotografia-caja-outbox` y `fotografia-caja-cache`.
+Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `-tema`, `-letra` (letra grande; por defecto en super admin), IndexedDB `fotografia-caja-outbox` y `fotografia-caja-cache`.
 
 ## UI
 

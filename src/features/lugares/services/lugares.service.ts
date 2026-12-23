@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/lib/supabase"
+import type { PaquetePrecio } from "@/features/precios/calcularPrecio"
 import type { Lugar, Paquete, TablesInsert, TablesUpdate } from "@/shared/types/database.types"
 
 export async function listarLugares(): Promise<Lugar[]> {
@@ -28,18 +29,11 @@ export async function actualizarLugar(id: string, datos: TablesUpdate<"lugares">
   return data
 }
 
-export async function guardarPaquete(p: { id?: string; lugar_id: string; cantidad: number; precio: number; activo: boolean }) {
-  if (p.id) {
-    const { error } = await supabase
-      .from("paquetes")
-      .update({ cantidad: p.cantidad, precio: p.precio, activo: p.activo })
-      .eq("id", p.id)
-    if (error) throw error
-    return
-  }
-  const { error } = await supabase.from("paquetes").insert(p)
-  if (error) {
-    if (error.code === "23505") throw new Error(`Ya existe un paquete de ${p.cantidad} fotos en este lugar`)
-    throw error
-  }
+/** Guarda la lista de precios de una sola vez (todo o nada). */
+export async function guardarPaquetes(lugarId: string, cambios: PaquetePrecio[]) {
+  if (cambios.length === 0) return
+  const { error } = await supabase
+    .from("paquetes")
+    .upsert(cambios.map((c) => ({ ...c, lugar_id: lugarId })), { onConflict: "lugar_id,cantidad" })
+  if (error) throw error
 }

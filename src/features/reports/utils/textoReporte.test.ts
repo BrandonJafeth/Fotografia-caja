@@ -13,6 +13,14 @@ describe("reporte", () => {
     const r = resumir([fila({}), fila({ fotos: 5, ventas_total: 15000, ganancia: 15000 })])
     expect(r).toMatchObject({ eventos: 2, fotos: 15, ventas: 43000, ganancia: 36800 })
   })
+  it("con muchos eventos junta por lugar y no crece sin fin", () => {
+    const muchas = Array.from({ length: 200 }, (_, i) => fila({ lugar_id: "l" + (i % 50), lugar: "Lugar " + (i % 50) }))
+    const t = textoReporte("Reporte", "Mes", muchas)
+    expect(t).toContain("*Por lugar*")
+    expect(t).toContain("…y 30 lugares más")
+    expect(urlWhatsApp(t).length).toBeLessThan(4000)
+    expect(textoReporte("Reporte", "Mes", muchas.map((f) => ({ ...f, lugar_id: "l" })))).toContain("…y 180 eventos más")
+  })
   it("arma el texto con colones y lo codifica para wa.me", () => {
     const t = textoReporte("Reporte", "Hoy", [fila({})])
     expect(t).toContain("Ventas: ₡28.000")

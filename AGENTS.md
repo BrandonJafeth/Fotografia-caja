@@ -20,10 +20,10 @@ Las tres tienen que pasar.
    Nunca insertar ventas directo con Supabase.
 3. **Precios**: `calcularPrecio()` (cliente) y `precio_fotos()` (SQL) tienen que dar lo mismo; hay tests.
 4. **Roles**: `src/app/router/permisos.ts` es la única fuente de qué ve cada rol (menú y guard de rutas).
-5. **Feature-based**: cada feature tiene `services/` (Supabase), `hooks/` (React Query) y `pages/`/`components/`.
+5. **Feature-based**: cada feature agrupa lo suyo y crea solo las carpetas que usa: `services/` (Supabase), `hooks/` (React Query), `pages/`, `components/`.
 6. **UI**: mobile-first, botones grandes, sin diálogos en el flujo de venta. Textos en español de Costa Rica (vos).
 7. No subir `.env` al repo.
 
 ## Roles
 
-`cajero` (Vender, Mis ventas) · `impresor` (Corte) · `encargado` (todo su lugar menos precios) · `super_admin` (todo, todos los lugares; además Panel global, Encargados, Ver como cada rol y Cómo entrar).
+`cajero` (Vender, Mis ventas) · `impresor` (Corte) · `encargado` (todo su lugar menos precios) · `super_admin` (todo, todos los lugares; además Resumen, Encargados, Ver como cada rol y Ayuda).

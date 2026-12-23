@@ -13,7 +13,9 @@ import { BotonRecorrido, ExplicacionSuelta, Pagina, Vacio } from "@/shared/compo
 import { panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
+import { Buscador } from "@/shared/components/app/Buscador"
 import { cn } from "@/shared/utils"
+import { coincide, MUCHAS } from "@/shared/lib/buscar"
 import { useVentasTurno } from "../hooks/useVentas"
 import { BotonCorregir } from "../components/BotonCorregir"
 import { CorregirVenta } from "../components/CorregirVenta"
@@ -28,14 +30,18 @@ function nombreTurno(t: TurnoConEvento) {
 }
 
 function ElegirTurno({ turnos, onElegir, mostrarLugar }: { turnos: TurnoConEvento[]; onElegir: (id: string) => void; mostrarLugar: boolean }) {
+  const [busqueda, setBusqueda] = useState("")
+  const filtrados = turnos.filter((t) => coincide(busqueda, nombreTurno(t), t.lugares?.nombre))
   return (
     <Pagina>
       <div>
         <h1 className="titular text-[1.75rem] text-foreground">¿En qué turno vendés?</h1>
         <p className="text-sm text-muted-foreground">Se recuerda para las próximas ventas.</p>
       </div>
+      {turnos.length > MUCHAS && <Buscador valor={busqueda} onCambio={setBusqueda} etiqueta="Buscar evento o lugar" />}
+      {filtrados.length === 0 && <Vacio titulo="Ningún turno abierto se llama así" />}
       <div className="grid gap-3">
-        {turnos.map((t) => (
+        {filtrados.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -154,7 +160,7 @@ export default function VenderPage() {
       {/* Turno */}
       <div data-tour="turno" className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="titular truncate text-xl text-foreground">{nombreTurno(turno)}</p>
+          <p className="titular line-clamp-2 break-words text-xl leading-snug text-foreground">{nombreTurno(turno)}</p>
           <p className="truncate text-sm text-muted-foreground">
             {!lugarActivo && `${turno.lugares?.nombre} · `}
             {totales.ventas} ventas · {totales.fotos} fotos

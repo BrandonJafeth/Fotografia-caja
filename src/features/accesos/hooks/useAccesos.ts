@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { actualizarAcceso, cambiarActivo, crearAcceso, listarPerfiles, nuevoPin, type CambioAcceso } from "../services/accesos.service"
+import { actualizarAcceso, cambiarActivo, crearAcceso, listarEncargados, listarPerfiles, nuevoPin, type CambioAcceso } from "../services/accesos.service"
 
 export const accesoKeys = {
   all: ["perfiles"] as const,
@@ -8,6 +8,10 @@ export const accesoKeys = {
 
 export function usePerfiles(lugarId: string | null) {
   return useQuery({ queryKey: accesoKeys.list(lugarId), queryFn: () => listarPerfiles(lugarId) })
+}
+
+export function useEncargados() {
+  return useQuery({ queryKey: [...accesoKeys.all, "encargados"], queryFn: listarEncargados })
 }
 
 export function useCrearAcceso() {

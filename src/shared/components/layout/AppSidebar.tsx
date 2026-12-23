@@ -1,4 +1,4 @@
-import { MoonStar, SunMedium, X } from "lucide-react"
+import { ALargeSmall, MoonStar, SunMedium, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import {
   Sidebar,
@@ -13,6 +13,7 @@ import {
 import { useTheme } from "@/shared/components/theme-provider"
 import { Button } from "@/shared/components/ui/button"
 import { menuDe, SECCIONES } from "@/app/router/permisos"
+import { useLetraGrande } from "@/shared/hooks/useLetra"
 import { useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { EMPRESA } from "@/shared/constants/marca"
 import { ICONOS } from "./menu"
@@ -20,6 +21,7 @@ import { ICONOS } from "./menu"
 export function AppSidebar() {
   const { theme, setTheme } = useTheme()
   const { setOpenMobile } = useSidebar()
+  const [letraGrande, setLetraGrande] = useLetraGrande()
   const { pathname } = useLocation()
   const rol = useRolMenu()
   const atendiendo = useSesionStore((s) => s.lugarSeleccionado !== null)
@@ -61,7 +63,7 @@ export function AppSidebar() {
                   asChild
                   isActive={active}
                   className={[
-                    "h-11 gap-3 rounded-lg text-[15px] transition-colors",
+                    "h-11 gap-3 rounded-lg text-[0.94rem] transition-colors",
                     active
                       ? "bg-primary/12 font-semibold text-acento hover:bg-primary/15 hover:text-acento data-[active=true]:bg-primary/12 data-[active=true]:text-acento"
                       : "text-foreground/80 hover:bg-sidebar-accent hover:text-foreground",
@@ -82,7 +84,16 @@ export function AppSidebar() {
         <SidebarMenu className="gap-1">
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="h-11 gap-3 rounded-lg text-[15px] font-normal text-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
+              className="h-11 gap-3 rounded-lg text-[0.94rem] font-normal text-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
+              onClick={() => setLetraGrande(!letraGrande)}
+            >
+              <ALargeSmall className="size-5" />
+              <span>{letraGrande ? "Letra normal" : "Letra grande"}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="h-11 gap-3 rounded-lg text-[0.94rem] font-normal text-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
               onClick={() => setTheme(isDark ? "light" : "dark")}
             >
               {isDark ? <SunMedium className="size-5" /> : <MoonStar className="size-5" />}

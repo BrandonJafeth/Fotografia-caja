@@ -22,6 +22,7 @@ export async function obtenerLugar(id: string): Promise<Lugar | null> {
 
 function traducirErrorLogin(mensaje: string): string {
   if (/invalid login credentials/i.test(mensaje)) return "Usuario o PIN incorrecto"
+  if (/rate limit|too many/i.test(mensaje)) return "Muchos intentos seguidos. Esperá unos 5 minutos y probá de nuevo."
   if (/failed to fetch|network|load failed/i.test(mensaje)) return "Sin conexión. Para entrar la primera vez se ocupa internet."
   return mensaje
 }

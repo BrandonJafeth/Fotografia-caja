@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   AlertTriangle,
+  ChevronDown,
   Banknote,
   CalendarPlus,
   ChevronRight,
@@ -18,39 +19,49 @@ import {
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
-import { useReporte } from "@/features/reports/hooks/useReporte"
-import { usePerfiles } from "@/features/accesos/hooks/useAccesos"
+import { useLugaresConEvento } from "@/features/eventos/hooks/useLugaresConEvento"
+import { useEncargados } from "@/features/accesos/hooks/useAccesos"
 import { OperacionesConError } from "@/features/ventas/components/OperacionesConError"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { Linea } from "@/shared/components/app/Linea"
 import { Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { panelClass } from "@/shared/components/app/estilos"
-import { fmtCRC, hoyISO, inicioDelDia } from "@/shared/lib/formato"
+import { fmtCRC, inicioDelDia } from "@/shared/lib/formato"
+import { Buscador } from "@/shared/components/app/Buscador"
 import { cn } from "@/shared/utils"
+import { coincide, MUCHAS } from "@/shared/lib/buscar"
 import { useVentasDesde } from "../hooks/usePanel"
 import { resumirPorLugar } from "../services/resumen"
 
 const HORAS_TURNO_OLVIDADO = 16
+/** Más avisos que estos se resumen en una línea. */
+const MAX_AVISOS = 3
 
 type Tarea = [string, string, string, LucideIcon]
 
+const CORREGIR: Tarea = ["/app/ventas", "Corregir una venta", "Buscarla por turno y arreglarla", ListChecks]
+const GASTO: Tarea = ["/app/gastos", "Anotar un gasto", "Ayudantes, transporte, comida", Wallet]
+const ACCESO: Tarea = ["/app/accesos", "Dar usuario y PIN", "Para que un cajero o impresor entre", KeyRound]
+const EVENTO: Tarea = ["/app/eventos?nuevo=1", "Crear un evento", "Primero el lugar, después el día", CalendarPlus]
+
 /** Lo que más se hace, dicho como tarea (sin tener que saber en qué menú está). */
 const TAREAS: Tarea[] = [
-  ["/app/eventos", "Abrir un evento", "Crear el evento y su turno para vender", CalendarPlus],
-  ["/app/accesos", "Dar acceso a alguien", "Usuario y PIN para cajero o impresor", KeyRound],
-  ["/app/ventas", "Ver o corregir ventas", "Por turno; corregir o anular", ListChecks],
-  ["/app/gastos", "Anotar un gasto", "Transporte, comida, material", Wallet],
-  ["/app/reportes", "Ver cuánto se ganó", "Por evento, con gastos y papel", TrendingUp],
-  ["/app/lugares", "Cambiar precios", "Paquetes y precio por foto", Tags],
+  EVENTO,
+  ["/app/reportes", "Ver cuánto se ganó", "De todos o de un solo lugar", TrendingUp],
+  CORREGIR,
+  GASTO,
+  ACCESO,
+  ["/app/lugares", "Cambiar precios", "O agregar un lugar nuevo", Tags],
 ]
 
 /** Cuando le toca atender un lugar: lo del día primero, igual que un encargado. */
 const TAREAS_EN_LUGAR: Tarea[] = [
   ["/app/vender", "Vender", "Cobrar fotos en efectivo o SINPE", Banknote],
-  ["/app/corte", "Corte de papel", "Contar el papel al cerrar el turno", Printer],
-  ["/app/eventos", "Abrir un evento", "Crear el evento y su turno para vender", CalendarPlus],
-  ["/app/ventas", "Ver o corregir ventas", "Por turno; corregir o anular", ListChecks],
-  ["/app/gastos", "Anotar un gasto", "Ayudantes, transporte, comida", Wallet],
-  ["/app/accesos", "Dar acceso a alguien", "Usuario y PIN para cajero o impresor", KeyRound],
+  ["/app/corte", "Contar el papel", "Al terminar, para cerrar el turno", Printer],
+  EVENTO,
+  CORREGIR,
+  GASTO,
+  ACCESO,
 ]
 
 const fechaLarga = () =>
@@ -65,17 +76,14 @@ export default function PanelGlobalPage() {
   const lugarId = useSesionStore((s) => s.lugarSeleccionado)
   const [desdeHoy] = useState(() => inicioDelDia().toISOString())
   const [ahora] = useState(() => Date.now())
-  const [desde30] = useState(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 30)
-    return hoyISO(d)
-  })
+  const [verOtros, setVerOtros] = useState(false)
+  const [busqueda, setBusqueda] = useState("")
 
   const { data: lugares = [], isLoading: cargandoLugares } = useLugares()
   const { data: turnos = [] } = useTurnosAbiertos(null)
   const { data: ventasHoy = [] } = useVentasDesde(desdeHoy)
-  const { data: reporte = [] } = useReporte(desde30, null, null)
-  const { data: perfiles = [] } = usePerfiles(null)
+  const { data: perfiles = [] } = useEncargados()
+  const { conEvento } = useLugaresConEvento()
 
   const hoy = useMemo(() => resumirPorLugar(ventasHoy), [ventasHoy])
   const totalHoy = useMemo(() => {
@@ -95,16 +103,10 @@ export default function PanelGlobalPage() {
     return { total, fotos, ventas, efectivo, sinpe }
   }, [hoy, lugarId])
 
-  const ganancia30 = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const f of reporte) m.set(f.lugar_id, (m.get(f.lugar_id) ?? 0) + f.ganancia)
-    return m
-  }, [reporte])
-
   const encargados = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const p of perfiles) {
-      if (p.rol !== "encargado" || !p.activo || !p.lugar_id) continue
+      if (!p.activo || !p.lugar_id) continue
       m.set(p.lugar_id, [...(m.get(p.lugar_id) ?? []), p.nombre])
     }
     return m
@@ -116,6 +118,11 @@ export default function PanelGlobalPage() {
   const turnosAca = lugarId ? turnos.filter((t) => t.lugar_id === lugarId) : turnos
   const olvidados = turnosAca.filter((t) => ahora - new Date(t.abierto_en).getTime() > HORAS_TURNO_OLVIDADO * 3_600_000)
   const sinEncargado = activos.filter((l) => !encargados.has(l.id) && (!lugarId || l.id === lugarId))
+  // Solo donde hay trabajo: evento abierto o ventas de hoy. Los demás se abren aparte para no llenar la pantalla
+  const conTrabajo = [...conEvento, ...activos.filter((l) => hoy.has(l.id) && !conEvento.includes(l))]
+  const otros = activos.filter((l) => !conTrabajo.includes(l))
+  const mostrarOtros = verOtros || otros.length <= 4
+  const filas = [...conTrabajo, ...(mostrarOtros ? otros : [])].filter((l) => coincide(busqueda, l.nombre))
   const tareas = lugarId ? TAREAS_EN_LUGAR : TAREAS
 
   // Elegir un lugar = atenderlo: el Resumen pasa a ser el de ese lugar
@@ -133,31 +140,27 @@ export default function PanelGlobalPage() {
           lugar ? (
             <>
               Estás atendiendo <b className="font-semibold">{lugar.nombre}</b>: acá ves solo lo de ese lugar. Para vender o contar el papel usá los
-              botones de abajo. Para volver a ver todo, elegí <b className="font-semibold">Todos</b> arriba.
+              botones de abajo. Para volver a ver todo, cambiá el lugar arriba a <b className="font-semibold">Todos</b>.
             </>
           ) : (
-            "Lo vendido hoy en todos tus lugares, lo que hay que revisar y lo que más se hace. Si hoy te toca atender un lugar, elegilo arriba y esta pantalla se vuelve la de ese lugar."
+            "Arriba está lo vendido hoy. Abajo, botones para lo que más se hace y tus lugares. Si algo quedó pendiente, sale un aviso."
           )
         }
       />
       <OperacionesConError />
 
-      <section aria-label="Vendido hoy" data-tour="total-hoy" className={cn(panelClass, "px-5 py-4")}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="text-sm font-medium text-muted-foreground">{lugar ? `Vendido hoy en ${lugar.nombre}` : "Vendido hoy, todos los lugares"}</h2>
-          <p className="text-sm text-muted-foreground">
-            <span className="cifra font-semibold text-foreground">{totalHoy.fotos}</span> fotos ·{" "}
-            <span className="cifra font-semibold text-foreground">{totalHoy.ventas}</span> ventas ·{" "}
-            <span className="cifra font-semibold text-foreground">{turnosAca.length}</span>{" "}
-            {turnosAca.length === 1 ? "turno abierto" : "turnos abiertos"}
-          </p>
+      <section aria-label="Vendido hoy" data-tour="total-hoy" className={cn(panelClass, "px-4 py-3.5 text-base")}>
+        <h2 className="titular text-lg text-foreground">{lugar ? `Vendido hoy en ${lugar.nombre}` : "Vendido hoy en todos los lugares"}</h2>
+        <div className="mt-1">
+          <Linea titulo="Efectivo" valor={fmtCRC(totalHoy.efectivo)} />
+          <Linea titulo="SINPE" valor={fmtCRC(totalHoy.sinpe)} />
         </div>
-        <p className="titular cifra mt-1 text-4xl text-acento">{fmtCRC(totalHoy.total)}</p>
-        <div className="filete my-3" />
-        <p className="text-sm text-muted-foreground">
-          Efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(totalHoy.efectivo)}</span>
-          <span className="mx-2 text-border">|</span>
-          SINPE <span className="cifra font-semibold text-foreground">{fmtCRC(totalHoy.sinpe)}</span>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-2.5">
+          <p className="font-semibold text-foreground">Total</p>
+          <p className="titular cifra text-4xl text-acento">{fmtCRC(totalHoy.total)}</p>
+        </div>
+        <p className="mt-1 text-right text-sm text-muted-foreground">
+          {totalHoy.fotos === 1 ? "1 foto" : `${totalHoy.fotos} fotos`} en {totalHoy.ventas === 1 ? "1 venta" : `${totalHoy.ventas} ventas`}
         </p>
       </section>
 
@@ -166,64 +169,86 @@ export default function PanelGlobalPage() {
           <h2 className="flex items-center gap-2 text-sm font-semibold text-aviso">
             <AlertTriangle className="size-4" /> Para revisar
           </h2>
-          <ul className="mt-2 space-y-1.5 text-sm text-foreground/85">
-            {olvidados.map((t) => (
+          <ul className="mt-2 space-y-2.5 text-[0.95rem] leading-relaxed text-foreground/85">
+            {olvidados.slice(0, MAX_AVISOS).map((t) => (
               <li key={t.id}>
-                Turno{" "}
+                El turno{" "}
                 <b className="font-semibold text-foreground">
                   {t.eventos?.nombre} · {t.nombre}
                 </b>{" "}
-                ({t.lugares?.nombre}) lleva más de {HORAS_TURNO_OLVIDADO} h abierto. ¿Se olvidó cerrar?
-              </li>
-            ))}
-            {sinEncargado.map((l) => (
-              <li key={l.id}>
-                <b className="font-semibold text-foreground">{l.nombre}</b> no tiene encargado activo.{" "}
-                <Link to="/app/encargados" className="font-semibold text-acento underline underline-offset-2">
-                  Poner encargado
+                {t.lugares && t.lugares.nombre !== t.eventos?.nombre && `(${t.lugares.nombre}) `}
+                sigue abierto desde hace más de {HORAS_TURNO_OLVIDADO} horas.{" "}
+                <Link to={`/app/corte?turno=${t.id}&de=resumen`} className="font-semibold text-acento underline underline-offset-4">
+                  Contar el papel y cerrarlo
                 </Link>
               </li>
             ))}
+            {olvidados.length > MAX_AVISOS && (
+              <li>
+                Y {olvidados.length - MAX_AVISOS} {olvidados.length - MAX_AVISOS === 1 ? "turno más" : "turnos más"} sin cerrar.{" "}
+                <Link to="/app/eventos" className="font-semibold text-acento underline underline-offset-4">
+                  Ver los eventos abiertos
+                </Link>
+              </li>
+            )}
+            {sinEncargado.length > 0 && (
+              <li>
+                {sinEncargado.length > MAX_AVISOS ? (
+                  <>
+                    <b className="font-semibold text-foreground">{sinEncargado.length} lugares</b> no tienen encargado.{" "}
+                  </>
+                ) : (
+                  <>
+                    {sinEncargado.length === 1 ? "No tiene encargado: " : "No tienen encargado: "}
+                    <b className="font-semibold text-foreground">{sinEncargado.map((l) => l.nombre).join(", ")}</b>.{" "}
+                  </>
+                )}
+                <Link to="/app/encargados?ver=sin" className="font-semibold text-acento underline underline-offset-4">
+                  Poner encargado
+                </Link>
+              </li>
+            )}
           </ul>
         </section>
       )}
 
       <section aria-label="¿Qué querés hacer?" data-tour="tareas">
         <h2 className="titular mb-2 mt-2 text-xl text-foreground">¿Qué querés hacer?</h2>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {tareas.map(([url, titulo, texto, Icono]) => (
-            <Link
-              key={url}
-              to={url}
-              className={cn(panelClass, "flex min-w-0 flex-col gap-1.5 p-3.5 transition hover:border-primary/50 active:scale-[0.99]")}
-            >
-              <Icono className="size-5 text-acento" />
-              <span className="text-[0.95rem] font-semibold leading-snug text-foreground">{titulo}</span>
-              <span className="text-xs leading-snug text-muted-foreground">{texto}</span>
-            </Link>
+            <li key={url}>
+              <Link to={url} className="flex min-h-16 items-center gap-3.5 px-4 py-2.5 transition hover:bg-accent">
+                <Icono className="size-6 shrink-0 text-acento" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[1.05rem] font-semibold leading-snug text-foreground">{titulo}</span>
+                  <span className="block text-sm leading-snug text-muted-foreground">{texto}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {lugar ? (
             <>
-              <Link to="/app/reportes" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-acento">
+              <Link to="/app/reportes" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
                 <TrendingUp className="size-4" /> Cuánto se ganó
               </Link>
-              <Link to="/app/lugares" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-acento">
+              <Link to={`/app/lugares?lugar=${lugar.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
                 <Tags className="size-4" /> Precios
               </Link>
             </>
           ) : (
             <>
-              <Link to="/app/vender" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-acento">
+              <Link to="/app/vender" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
                 <Banknote className="size-4" /> Vender yo
               </Link>
-              <Link to="/app/corte" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-acento">
+              <Link to="/app/corte" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
                 <Printer className="size-4" /> Corte de papel
               </Link>
             </>
           )}
-          <Link to="/app/encargados" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-acento">
+          <Link to="/app/encargados" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
             <UserCog className="size-4" /> Encargados
           </Link>
         </p>
@@ -234,17 +259,17 @@ export default function PanelGlobalPage() {
           <h2 className="titular mb-2 mt-2 text-xl text-foreground">Turnos abiertos en {lugar.nombre}</h2>
           {turnosAca.length === 0 ? (
             <Vacio icono={<CalendarPlus className="size-6" />} titulo="No hay turnos abiertos" texto="Abrí un evento y su turno para poder vender.">
-              <Link to="/app/eventos" className="btn-primario mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
-                Abrir un evento
+              <Link to="/app/eventos?nuevo=1" className="btn-primario mt-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+                Crear un evento
               </Link>
             </Vacio>
           ) : (
             <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
               {turnosAca.map((t) => (
                 <li key={t.id}>
-                  <Link to={`/app/ventas?turno=${t.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-accent">
+                  <Link to={`/app/ventas?turno=${t.id}&de=resumen`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-accent">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-foreground">
+                      <span className="block break-words font-semibold leading-snug text-foreground">
                         {t.eventos?.nombre} · {t.nombre}
                       </span>
                       <span className="block text-xs text-muted-foreground">
@@ -265,7 +290,7 @@ export default function PanelGlobalPage() {
           <button
             type="button"
             onClick={() => setLugar(null)}
-            className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-acento"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-acento"
           >
             <MapPin className="size-4" /> Ver todos los lugares
           </button>
@@ -274,56 +299,52 @@ export default function PanelGlobalPage() {
 
       {!lugar && (
         <section aria-label="Lugares" data-tour="lugares">
-          <h2 className="titular mb-2 mt-2 text-xl text-foreground">Lugares</h2>
+          <h2 className="titular mb-2 mt-2 text-xl text-foreground">Tus lugares</h2>
           {cargandoLugares && lugares.length === 0 ? (
             <div className={cn(panelClass, "h-40 animate-pulse")} />
           ) : activos.length === 0 ? (
-            <Vacio icono={<MapPin className="size-6" />} titulo="Todavía no hay lugares" texto="Creá el primero en Lugares y precios." />
+            <Vacio icono={<MapPin className="size-6" />} titulo="Empezá por agregar un lugar" texto="Con el lugar y sus precios listos ya podés crear eventos.">
+              <Link to="/app/lugares?nuevo=1" className="btn-primario mt-2 rounded-xl px-4 py-3 text-sm font-semibold">
+                Agregar un lugar
+              </Link>
+            </Vacio>
           ) : (
-            <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
-              {activos.map((l) => {
-                const r = hoy.get(l.id)
-                const abiertos = turnos.filter((t) => t.lugar_id === l.id)
-                const enc = encargados.get(l.id)
-                const g = ganancia30.get(l.id) ?? 0
-                return (
-                  <li key={l.id}>
-                    <button
-                      type="button"
-                      onClick={() => abrirLugar(l.id)}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-accent"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
-                          <span className="truncate text-base font-semibold text-foreground">{l.nombre}</span>
-                          {abiertos.length > 0 && (
-                            <span className="shrink-0 rounded-full bg-exito/15 px-2 py-0.5 text-[0.7rem] font-semibold text-exito">
-                              {abiertos.length === 1 ? "turno abierto" : `${abiertos.length} turnos`}
-                            </span>
-                          )}
+            <>
+              {conTrabajo.length === 0 && <p className="mb-2 text-base text-muted-foreground">Ningún lugar tiene un evento abierto.</p>}
+              {mostrarOtros && activos.length > MUCHAS && <Buscador className="mb-2" valor={busqueda} onCambio={setBusqueda} etiqueta={`Buscar entre ${activos.length} lugares`} />}
+              {filas.length > 0 && <ul className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
+                {filas.map((l) => {
+                  const r = hoy.get(l.id)
+                  const abiertos = turnos.filter((t) => t.lugar_id === l.id)
+                  return (
+                    <li key={l.id}>
+                      <button
+                        type="button"
+                        onClick={() => abrirLugar(l.id)}
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-accent"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-[1.05rem] font-semibold leading-snug text-foreground">{l.nombre}</span>
+                          <span className={cn("block text-sm", abiertos.length > 0 ? "text-exito" : "text-muted-foreground")}>
+                            {abiertos.length > 0 ? `Vendiendo ahora: ${abiertos.map((t) => t.nombre).join(", ")}` : conEvento.includes(l) ? "Evento abierto, sin turno" : r ? "Ya cerró" : "Sin evento abierto"}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {abiertos[0] ? `${abiertos[0].eventos?.nombre} · ${abiertos[0].nombre}` : "Sin turno abierto"}
-                          {" · "}
-                          {enc ? enc.join(", ") : <span className="text-aviso">sin encargado</span>}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          30 días: <span className={cn("cifra font-semibold", g >= 0 ? "text-exito" : "text-destructive")}>{fmtCRC(g)}</span> de
-                          ganancia
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="cifra block text-base font-semibold text-foreground">{fmtCRC(r?.total ?? 0)}</span>
-                        <span className="cifra block text-xs text-muted-foreground">{r?.fotos ?? 0} fotos hoy</span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                        {(r || abiertos.length > 0) && <span className="cifra shrink-0 text-base font-semibold text-foreground">{fmtCRC(r?.total ?? 0)}</span>}
+                        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>}
+              {mostrarOtros && busqueda.trim() !== "" && filas.length === 0 && <p className="py-4 text-center text-base text-muted-foreground">Ningún lugar se llama así.</p>}
+              {!mostrarOtros && (
+                <button type="button" onClick={() => setVerOtros(true)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-acento">
+                  <ChevronDown className="size-5" /> Ver los otros {otros.length} lugares
+                </button>
+              )}
+              <p className="mt-2 text-sm text-muted-foreground">Tocá un lugar para ver y trabajar solo con ese.</p>
+            </>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">Tocá un lugar si hoy te toca atenderlo: el Resumen se vuelve el de ese lugar.</p>
         </section>
       )}
 

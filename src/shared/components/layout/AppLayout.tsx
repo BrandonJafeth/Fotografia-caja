@@ -14,6 +14,7 @@ import {
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { cerrarSesion } from "@/features/auth/services/auth.service"
 import { outbox, useOutboxStore } from "@/shared/offline/outboxApp"
+import { useAplicarLetra } from "@/shared/hooks/useLetra"
 import { useNetwork } from "@/shared/hooks/useNetwork"
 import { InstalarApp } from "@/shared/components/pwa/InstalarApp"
 import { VigilanteSesion } from "@/shared/components/VigilanteSesion"
@@ -62,6 +63,7 @@ export default function AppLayout() {
   const accesoCerrado = useSesionStore((s) => s.accesoCerrado)
   const pendientes = useOutboxStore((s) => s.pendientes.length)
   const { isOnline } = useNetwork()
+  useAplicarLetra()
 
   if (!perfil) return <Navigate to="/login" replace />
 

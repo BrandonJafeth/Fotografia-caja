@@ -1,13 +1,16 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
+import { useSearchParams } from "react-router-dom"
 import { CalendarRange, ChevronLeft, ChevronRight, Send, Share2, TrendingUp } from "lucide-react"
 import { sileo } from "sileo"
-import { useLugarActivo } from "@/features/auth/store/useSesionStore"
+import { useLugarActivo, useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
+import { Linea } from "@/shared/components/app/Linea"
 import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, botonSecundario, campoClass, panelClass, pildora, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtFecha, hoyISO } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import { EventosBarras } from "../components/EventosBarras"
+import { PorLugar } from "../components/PorLugar"
 import { useReporte } from "../hooks/useReporte"
 import { calcularPeriodo, type Modo } from "../utils/periodo"
 import { resumir, textoReporte, urlWhatsApp } from "../utils/textoReporte"
@@ -18,28 +21,31 @@ const MODOS: [Modo, string][] = [
   ["mes", "Mes"],
 ]
 
-/** Una línea de la cuenta: Vendido / − Papel / − Gastos. */
-function Linea({ signo, titulo, detalle, valor, color }: { signo?: string; titulo: string; detalle?: string; valor: string; color?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <p className="min-w-0 text-foreground">
-        {signo && <span className="mr-1.5 inline-block w-3 text-muted-foreground">{signo}</span>}
-        {titulo}
-        {detalle && <span className="ml-1.5 text-xs text-muted-foreground">{detalle}</span>}
-      </p>
-      <p className={cn("cifra shrink-0 font-semibold", color ?? "text-foreground")}>{valor}</p>
-    </div>
-  )
-}
-
 export default function ReportesPage() {
   const lugarActivo = useLugarActivo()
   const { data: lugares = [] } = useLugares()
-  const [modo, setModo] = useState<Modo>("mes")
-  const [atras, setAtras] = useState(0)
-  const [conFechas, setConFechas] = useState(false)
-  const [desdeP, setDesdeP] = useState(hoyISO)
-  const [hastaP, setHastaP] = useState(hoyISO)
+  const setLugar = useSesionStore((st) => st.setLugarSeleccionado)
+  const esSuper = useRolMenu() === "super_admin"
+  // Fechas y evento abierto van en la dirección: al volver de Ventas o Gastos el reporte sigue igual
+  const [params, setParams] = useSearchParams()
+  const cambiar = (c: Record<string, string | null>) =>
+    setParams(
+      (prev) => {
+        const q = new URLSearchParams(prev)
+        for (const [k, v] of Object.entries(c)) {
+          if (v === null) q.delete(k)
+          else q.set(k, v)
+        }
+        return q
+      },
+      { replace: true },
+    )
+  const modo: Modo = MODOS.find(([m]) => m === params.get("ver"))?.[0] ?? "mes"
+  const atras = Math.min(600, Math.max(0, Math.floor(Number(params.get("atras"))) || 0))
+  const fecha = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(params.get(k) ?? "") ? params.get(k)! : hoyISO())
+  const conFechas = params.has("desde")
+  const desdeP = fecha("desde")
+  const hastaP = fecha("hasta")
   const p = calcularPeriodo(modo, atras)
   const [desde, hasta] = conFechas ? [desdeP, hastaP] : [p.desde, p.hasta]
 
@@ -47,6 +53,13 @@ export default function ReportesPage() {
   const r = useMemo(() => resumir(filas), [filas])
   const nombreLugar = lugarActivo ? (lugares.find((l) => l.id === lugarActivo)?.nombre ?? "Lugar") : "Todos los lugares"
   const periodo = desde === hasta ? fmtFecha(desde) : `${fmtFecha(desde)} al ${fmtFecha(hasta)}`
+  // Con un solo evento se abre de una vez; "ninguno" = lo cerró
+  const abierto = params.get("evento") ?? (filas.length === 1 ? filas[0].evento_id : null)
+  const verLugar = (id: string | null) => {
+    setLugar(id)
+    cambiar({ evento: null })
+    window.scrollTo({ top: 0 })
+  }
   const sinDatos = !isLoading && !isError && filas.length === 0
 
   const enviar = async (modo: "whatsapp" | "compartir") => {
@@ -68,9 +81,18 @@ export default function ReportesPage() {
     <Pagina className="max-w-5xl">
       <PageHeader
         titulo="Reportes"
-        subtitulo={nombreLugar}
-        ayuda="Cuánto se vendió y cuánto se ganó. Elegí día, semana o mes y usá las flechas para ir hacia atrás. La ganancia ya tiene restado el papel y los gastos."
+        subtitulo={<span className="text-base font-semibold text-foreground">{nombreLugar}</span>}
+        ayuda={
+          esSuper
+            ? "Cuánto se vendió y cuánto se ganó. Primero ves todo junto; tocá un lugar para entrar y ver sus ventas, corte de papel y gastos. La ganancia ya tiene restado el papel y los gastos."
+            : "Cuánto se vendió y cuánto se ganó. Tocá un evento para ver sus ventas, corte de papel y gastos. La ganancia ya tiene restado el papel y los gastos."
+        }
       />
+      {esSuper && lugarActivo && (
+        <button type="button" onClick={() => verLugar(null)} className="-my-2 -ml-2 flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 text-base font-semibold text-acento hover:bg-accent">
+          <ChevronLeft className="size-5" /> Ver todos los lugares
+        </button>
+      )}
 
       <section data-tour="periodo" aria-label="Fechas del reporte" className={cn(panelClass, "p-3")}>
         {conFechas ? (
@@ -78,14 +100,14 @@ export default function ReportesPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="min-w-0">
                 <Etiqueta htmlFor="desde">Desde</Etiqueta>
-                <input id="desde" type="date" value={desdeP} max={hastaP} onChange={(e) => setDesdeP(e.target.value)} className={campoClass} />
+                <input id="desde" type="date" value={desdeP} max={hastaP} onChange={(e) => e.target.value && cambiar({ desde: e.target.value })} className={campoClass} />
               </div>
               <div className="min-w-0">
                 <Etiqueta htmlFor="hasta">Hasta</Etiqueta>
-                <input id="hasta" type="date" value={hastaP} min={desdeP} onChange={(e) => setHastaP(e.target.value)} className={campoClass} />
+                <input id="hasta" type="date" value={hastaP} min={desdeP} onChange={(e) => e.target.value && cambiar({ hasta: e.target.value })} className={campoClass} />
               </div>
             </div>
-            <button type="button" onClick={() => setConFechas(false)} className="min-h-10 text-sm font-semibold text-acento">
+            <button type="button" onClick={() => cambiar({ desde: null, hasta: null })} className="min-h-10 text-sm font-semibold text-acento">
               Volver a día / semana / mes
             </button>
           </div>
@@ -98,11 +120,8 @@ export default function ReportesPage() {
                   type="button"
                   role="radio"
                   aria-checked={modo === valor}
-                  onClick={() => {
-                    setModo(valor)
-                    setAtras(0)
-                  }}
-                  className={cn(pildora(modo === valor), "w-full")}
+                  onClick={() => cambiar({ ver: valor, atras: null })}
+                  className={cn(pildora(modo === valor), "min-h-11 w-full px-1")}
                 >
                   {texto}
                 </button>
@@ -111,7 +130,7 @@ export default function ReportesPage() {
             <div className="mt-2 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setAtras((a) => a + 1)}
+                onClick={() => cambiar({ atras: String(atras + 1) })}
                 aria-label="Anterior"
                 className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-foreground hover:border-primary/50"
               >
@@ -119,11 +138,11 @@ export default function ReportesPage() {
               </button>
               <div className="min-w-0 flex-1 text-center" aria-live="polite">
                 <p className="titular truncate text-lg leading-tight text-foreground">{p.titulo}</p>
-                <p className="truncate text-xs text-muted-foreground">{p.detalle}</p>
+                <p className="text-xs text-muted-foreground">{p.detalle}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setAtras((a) => Math.max(0, a - 1))}
+                onClick={() => cambiar({ atras: String(Math.max(0, atras - 1)) })}
                 disabled={!p.haySiguiente}
                 aria-label="Siguiente"
                 className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-foreground hover:border-primary/50 disabled:invisible"
@@ -131,7 +150,7 @@ export default function ReportesPage() {
                 <ChevronRight className="size-5" />
               </button>
             </div>
-            <button type="button" onClick={() => setConFechas(true)} className="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 text-sm font-semibold text-acento">
+            <button type="button" onClick={() => cambiar({ desde: p.desde, hasta: p.hasta })} className="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 text-sm font-semibold text-acento">
               <CalendarRange className="size-4" /> Elegir otras fechas
             </button>
           </>
@@ -141,17 +160,17 @@ export default function ReportesPage() {
       {isLoading && filas.length === 0 ? (
         <div className={cn(panelClass, "h-52 animate-pulse")} />
       ) : sinDatos ? (
-        <Vacio icono={<TrendingUp className="size-6" />} titulo="No hubo eventos en estas fechas" texto="Probá con la flecha de la izquierda para ver fechas anteriores." />
+        <Vacio icono={<TrendingUp className="size-6" />} titulo={lugarActivo ? `${nombreLugar} no tuvo eventos en estas fechas` : "No hubo eventos en estas fechas"} texto="Probá con la flecha de la izquierda para ver fechas anteriores." />
       ) : (
         <section aria-label="Resumen" className={cn(panelClass, "px-4 py-3")}>
           <Linea titulo="Vendido" detalle={`${r.fotos.toLocaleString("es-CR")} fotos`} valor={fmtCRC(r.ventas)} color={textoVerde} />
-          <Linea signo="−" titulo="Papel" detalle={r.papelSucio ? `${r.papelSucio} hojas sucias` : undefined} valor={fmtCRC(r.costoPapel)} />
+          <Linea signo="−" titulo="Papel" detalle={r.papelSucio ? `${r.papelSucio} hojas salieron mal` : undefined} valor={fmtCRC(r.costoPapel)} />
           <Linea signo="−" titulo="Gastos" valor={fmtCRC(r.gastos)} />
-          <div className="mt-1.5 flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-2.5">
             <p className="font-semibold text-foreground">
               <span className="mr-1.5 inline-block w-3 text-muted-foreground">=</span>Ganancia
             </p>
-            <p className={cn("titular cifra break-words text-right text-3xl", r.ganancia >= 0 ? textoVerde : "text-destructive")}>{fmtCRC(r.ganancia)}</p>
+            <p className={cn("titular cifra ml-auto text-right text-3xl", r.ganancia >= 0 ? textoVerde : "text-destructive")}>{fmtCRC(r.ganancia)}</p>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
             Cobrado en efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(r.efectivo)}</span>
@@ -160,6 +179,19 @@ export default function ReportesPage() {
           </p>
         </section>
       )}
+
+      {isError && (
+        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive">
+          No se pudo cargar el reporte. Revisá la conexión.
+        </div>
+      )}
+
+      {filas.length > 0 &&
+        (lugarActivo ? (
+          <EventosBarras filas={filas} abierto={abierto} onAbrir={(id) => cambiar({ evento: id ?? "ninguno" })} />
+        ) : (
+          <PorLugar filas={filas} onEntrar={verLugar} />
+        ))}
 
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" className={botonPrimario} disabled={filas.length === 0} onClick={() => enviar("whatsapp")}>
@@ -171,14 +203,6 @@ export default function ReportesPage() {
           </button>
         )}
       </div>
-
-      {isError && (
-        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive">
-          No se pudo cargar el reporte. Revisá la conexión.
-        </div>
-      )}
-
-      {filas.length > 0 && <EventosBarras filas={filas} />}
 
       {filas.length > 0 && (
         <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => {

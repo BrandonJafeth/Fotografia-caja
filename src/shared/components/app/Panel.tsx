@@ -99,8 +99,8 @@ export function PageHeader({
   useRecorridoPrimeraVez(pathname, true)
   return (
     <>
-      <div className="flex items-start justify-between gap-2 pt-1">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-2 pt-1">
+        <div className="min-w-min flex-1">
           <h1 className="titular text-[1.75rem] leading-tight text-foreground">{titulo}</h1>
           {subtitulo && <p className="mt-1 text-sm text-muted-foreground">{subtitulo}</p>}
         </div>

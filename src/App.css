@@ -215,6 +215,8 @@ body {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+.titular:not(.truncate) {
   text-wrap: balance;
 }
 

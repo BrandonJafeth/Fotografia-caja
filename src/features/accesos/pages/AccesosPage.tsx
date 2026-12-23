@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { ChevronRight, KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
+import { ChevronDown, ChevronRight, KeyRound, Loader2, UserPlus, UserX } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
@@ -10,7 +10,9 @@ import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { NOMBRE_ROL } from "@/shared/components/layout/menu"
 import { mensajeError } from "@/shared/lib/formato"
 import type { Perfil } from "@/shared/types/database.types"
+import { Buscador } from "@/shared/components/app/Buscador"
 import { cn } from "@/shared/utils"
+import { coincide, MUCHAS } from "@/shared/lib/buscar"
 import { useCambiarActivo, useCrearAcceso, usePerfiles } from "../hooks/useAccesos"
 import type { AccesoCreado, NuevoAcceso } from "../services/accesos.service"
 import { EditarAcceso } from "../components/EditarAcceso"
@@ -30,7 +32,8 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
   const [lugarId, setLugarId] = useState("")
   const [horas, setHoras] = useState("16")
 
-  const lugarFinal = esSuper ? lugarActivo ?? lugarId : undefined
+  const lugarFinal = esSuper ? lugarId || lugarActivo || "" : undefined
+  const nombreLugarFinal = lugares.find((l) => l.id === lugarFinal)?.nombre
   const roles: NuevoAcceso["rol"][] = esSuper ? ["cajero", "impresor", "encargado"] : ["cajero", "impresor"]
 
   const enviar = async (e: FormEvent) => {
@@ -52,17 +55,17 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
 
   return (
     <Panel>
-      <form onSubmit={enviar} data-tour="form-acceso" className="grid gap-3">
+      <form onSubmit={enviar} data-tour="form-acceso" className="grid grid-cols-1 gap-3">
         <p className="titular text-lg text-foreground">Nuevo acceso</p>
         <div>
           <Etiqueta htmlFor="ac-nombre">Nombre</Etiqueta>
           <input id="ac-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="ej. María Pérez" className={campoClass} required />
         </div>
         <div>
-          <Etiqueta>Rol</Etiqueta>
-          <div className="flex gap-1 rounded-xl border border-border bg-background p-1">
+          <Etiqueta>¿Qué va a hacer?</Etiqueta>
+          <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-background p-1">
             {roles.map((r) => (
-              <button key={r} type="button" onClick={() => setRolNuevo(r)} className={cn(pildora(rolNuevo === r), "flex-1")}>
+              <button key={r} type="button" onClick={() => setRolNuevo(r)} className={cn(pildora(rolNuevo === r), "min-h-11 flex-1 px-2")}>
                 {NOMBRE_ROL[r]}
               </button>
             ))}
@@ -70,18 +73,17 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
         </div>
         {esSuper && (
           <div className="grid grid-cols-2 gap-3">
-            {!lugarActivo && (
-              <ElegirLista
-                className="col-span-2"
-                etiqueta="Lugar"
-                valor={lugarId || null}
-                onCambio={setLugarId}
-                opciones={lugares.filter((l) => l.activo).map((l) => ({ id: l.id, titulo: l.nombre }))}
-              />
-            )}
+            <ElegirLista
+              className="col-span-2"
+              que="lugares"
+              etiqueta="¿En qué lugar va a trabajar?"
+              valor={lugarFinal || null}
+              onCambio={setLugarId}
+              opciones={lugares.filter((l) => l.activo).map((l) => ({ id: l.id, titulo: l.nombre }))}
+            />
             {rolNuevo !== "encargado" && (
-              <div>
-                <Etiqueta htmlFor="ac-horas">Horas</Etiqueta>
+              <div className="col-span-2 sm:col-span-1">
+                <Etiqueta htmlFor="ac-horas">¿Por cuántas horas?</Etiqueta>
                 <input id="ac-horas" inputMode="numeric" value={horas} onChange={(e) => setHoras(e.target.value.replace(/\D/g, ""))} className={campoClass} />
               </div>
             )}
@@ -91,7 +93,7 @@ function NuevoAccesoForm({ onCreado }: { onCreado: (a: AccesoCreado) => void }) 
           {rolNuevo === "encargado" ? "El encargado no vence." : `Vence en ${esSuper ? Number(horas) || 16 : 16} horas.`} Se genera un usuario y un PIN de 6 dígitos.
         </p>
         <button type="submit" className={botonPrimario} disabled={crear.isPending || !nombre.trim() || (esSuper && !lugarFinal)}>
-          {crear.isPending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Crear acceso
+          {crear.isPending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} {nombreLugarFinal ? `Crear acceso en ${nombreLugarFinal}` : "Crear acceso"}
         </button>
       </form>
     </Panel>
@@ -103,7 +105,6 @@ export default function AccesosPage() {
   const miRol = useSesionStore((s) => s.perfil!.rol)
   const lugarActivo = useLugarActivo()
   const { data: perfiles = [], isLoading } = usePerfiles(lugarActivo)
-  const lista = useDeAPoco(perfiles, lugarActivo ?? "todos")
   const { data: lugares = [] } = useLugares()
   const cambiar = useCambiarActivo()
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
@@ -111,6 +112,16 @@ export default function AccesosPage() {
   const [editando, setEditando] = useState<Perfil | null>(null)
   const puedeEditar = (p: Perfil) => p.id !== miId && (miRol === "super_admin" || p.rol !== "encargado")
   const nombreLugar = (id: string | null) => lugares.find((l) => l.id === id)?.nombre ?? ""
+  // Los vencidos se acumulan evento tras evento: se guardan aparte para ver de una vez quién puede entrar hoy
+  const [busqueda, setBusqueda] = useState("")
+  const [verViejos, setVerViejos] = useState(false)
+  const sirve = (p: Perfil) => p.activo && !vencido(p)
+  const viejos = perfiles.filter((p) => !sirve(p)).length
+  const buscando = busqueda.trim() !== ""
+  const filtrados = perfiles
+    .filter((p) => (buscando ? coincide(busqueda, p.nombre, p.usuario, NOMBRE_ROL[p.rol], !lugarActivo && nombreLugar(p.lugar_id)) : verViejos || sirve(p)))
+    .sort((a, b) => Number(sirve(b)) - Number(sirve(a)))
+  const lista = useDeAPoco(filtrados, `${lugarActivo}|${busqueda}`, 30)
 
   return (
     <Pagina>
@@ -125,6 +136,10 @@ export default function AccesosPage() {
       ) : perfiles.length === 0 ? (
         <Vacio icono={<KeyRound className="size-6" />} titulo="Sin accesos creados" />
       ) : (
+        <>
+        {perfiles.length > MUCHAS && <Buscador valor={busqueda} onCambio={setBusqueda} etiqueta={lugarActivo ? "Buscar una persona" : "Buscar persona o lugar"} />}
+        {filtrados.length === 0 && <Vacio titulo={buscando ? "Nadie se llama así" : "Nadie tiene acceso en este momento"} />}
+        {filtrados.length > 0 && (
         <ul data-tour="lista-accesos" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
           {lista.visibles.map((p) => {
             const vencio = vencido(p)
@@ -138,10 +153,10 @@ export default function AccesosPage() {
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-left transition enabled:hover:bg-accent"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-foreground">
+                    <span className="block break-words font-semibold leading-snug text-foreground">
                       {p.nombre} <span className="font-normal text-muted-foreground">· {NOMBRE_ROL[p.rol]}</span>
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="mt-0.5 block break-words text-xs text-muted-foreground">
                       {p.usuario}
                       {!lugarActivo && p.lugar_id ? ` · ${nombreLugar(p.lugar_id)}` : ""}
                       {" · "}
@@ -168,8 +183,16 @@ export default function AccesosPage() {
             )
           })}
         </ul>
+        )}
+        <VerMas quedan={lista.quedan} paso={30} onClick={lista.verMas} />
+        {!buscando && viejos > 0 && (
+          <button type="button" onClick={() => setVerViejos((v) => !v)} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-acento">
+            <ChevronDown className={cn("size-4 transition", verViejos && "rotate-180")} />
+            {verViejos ? "Ocultar los que ya no entran" : `Ver los que ya no entran (${viejos})`}
+          </button>
+        )}
+        </>
       )}
-      <VerMas quedan={lista.quedan} onClick={lista.verMas} />
       <EditarAcceso
         perfil={editando}
         onCerrar={() => setEditando(null)}

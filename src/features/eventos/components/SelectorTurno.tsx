@@ -19,6 +19,8 @@ export function SelectorTurno({
     <ElegirLista
       etiqueta="Turno"
       tour="elegir-turno"
+      que="turnos"
+      sinResultado="No está entre los últimos turnos. Los más viejos se abren desde Reportes."
       valor={valor}
       onCambio={onCambio}
       opciones={ordenados.map((t) => ({

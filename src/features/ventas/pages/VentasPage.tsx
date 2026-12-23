@@ -2,9 +2,10 @@ import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Ban, ListChecks, Loader2 } from "lucide-react"
 import { sileo } from "sileo"
-import { useLugarActivo } from "@/features/auth/store/useSesionStore"
-import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
+import { useLugarActivo, useRolMenu } from "@/features/auth/store/useSesionStore"
+import { useTurnosConElegido } from "@/features/eventos/hooks/useEventos"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { BotonVolver } from "@/shared/components/app/BotonVolver"
 import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
@@ -14,23 +15,32 @@ import { useAnularVenta, useVentasTurno, type VentaVista } from "../hooks/useVen
 import { VentaFila } from "../components/VentaFila"
 import { BotonCorregir } from "../components/BotonCorregir"
 import { CorregirVenta } from "../components/CorregirVenta"
-import { sePuedeCorregir } from "../unirVentas"
+import { corregibleDeAnulada, sePuedeCorregir } from "../unirVentas"
 import { OperacionesConError } from "../components/OperacionesConError"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 import { VerMas } from "@/shared/components/app/VerMas"
 import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 import { CierresTurno } from "@/features/caja/components/CierresTurno"
 
+/** Super admin: corregir otra vez una ya corregida, o volver a poner una anulada por error. */
+function CorregirAnulada({ venta, ventas, onElegir }: { venta: VentaVista; ventas: VentaVista[]; onElegir: (v: VentaVista) => void }) {
+  const destino = corregibleDeAnulada(venta, ventas)
+  if (!destino) return null
+  return <BotonCorregir texto={destino.anulada ? "Volver a poner" : "Corregir otra vez"} onClick={() => onElegir(destino)} />
+}
+
 export default function VentasPage() {
   const lugarActivo = useLugarActivo()
-  const { data: turnos = [], isLoading: cargandoTurnos } = useTurnosRecientes(lugarActivo)
+  const esSuper = useRolMenu() === "super_admin"
   // ?turno=… viene de Eventos (tocar un turno abre sus ventas)
   const [params] = useSearchParams()
   const [elegido, setElegido] = useState<string | null>(() => params.get("turno"))
+  const { turnos, isLoading: cargandoTurnos } = useTurnosConElegido(lugarActivo, elegido)
   const turnoId = useMemo(() => {
+    if (cargandoTurnos) return null
     if (elegido && turnos.some((t) => t.id === elegido)) return elegido
     return (turnos.find((t) => t.estado === "abierto") ?? turnos[0])?.id ?? null
-  }, [elegido, turnos])
+  }, [elegido, turnos, cargandoTurnos])
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
   const lista = useDeAPoco(ventas, turnoId)
@@ -53,9 +63,14 @@ export default function VentasPage() {
 
   return (
     <Pagina>
+      <BotonVolver />
       <PageHeader
         titulo="Ventas"
-        ayuda="Todas las ventas de un turno. Corregir cambia las fotos o la forma de pago; Anular la deja sin efecto y pide un motivo. Nada se borra: siempre queda el registro."
+        ayuda={
+          esSuper
+            ? "Elegí el turno y buscá la venta. Corregir cambia las fotos o la forma de pago, las veces que haga falta. Si una se anuló por error, tocá Volver a poner. Nada se borra."
+            : "Todas las ventas de un turno. Corregir cambia las fotos o la forma de pago; Anular la deja sin efecto y pide un motivo. Nada se borra: siempre queda el registro."
+        }
       />
       <OperacionesConError />
 
@@ -88,20 +103,23 @@ export default function VentasPage() {
                 <VentaFila
                   key={v.id}
                   venta={v}
+                  accionAbajo
                   accion={
                     sePuedeCorregir(v) ? (
-                      <div className="flex shrink-0 flex-col items-end sm:flex-row">
+                      <div className="flex shrink-0 items-center">
                         <BotonCorregir onClick={() => setCorrigiendo(v)} />
                         {v.estado === "subida" && (
                           <button
                             type="button"
                             onClick={() => setAnulando(v)}
-                            className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                            className="flex items-center gap-1 rounded-xl min-h-11 px-2.5 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10"
                           >
                             <Ban className="size-4" /> Anular
                           </button>
                         )}
                       </div>
+                    ) : esSuper ? (
+                      <CorregirAnulada venta={v} ventas={ventas} onElegir={setCorrigiendo} />
                     ) : null
                   }
                 />

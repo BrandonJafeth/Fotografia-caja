@@ -1,17 +1,22 @@
 import { useMemo, useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router-dom"
 import { ChevronRight, Loader2, MapPin, UserCheck, UserPlus, UserX, X } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
-import { useCambiarActivo, useCrearAcceso, usePerfiles } from "@/features/accesos/hooks/useAccesos"
+import { useCambiarActivo, useCrearAcceso, useEncargados } from "@/features/accesos/hooks/useAccesos"
 import { EditarAcceso } from "@/features/accesos/components/EditarAcceso"
 import { ResultadoAcceso } from "@/features/accesos/components/ResultadoAcceso"
 import type { AccesoCreado } from "@/features/accesos/services/accesos.service"
 import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass } from "@/shared/components/app/estilos"
+import { botonPrimario, botonSecundario, campoClass, panelClass, pildora } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { mensajeError } from "@/shared/lib/formato"
 import type { Lugar, Perfil } from "@/shared/types/database.types"
+import { Buscador } from "@/shared/components/app/Buscador"
+import { VerMas } from "@/shared/components/app/VerMas"
+import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 import { cn } from "@/shared/utils"
+import { coincide, MUCHAS } from "@/shared/lib/buscar"
 
 function NuevoEncargado({ lugar, onCreado, onCancelar }: { lugar: Lugar; onCreado: (a: AccesoCreado) => void; onCancelar: () => void }) {
   const crear = useCrearAcceso()
@@ -57,7 +62,7 @@ function NuevoEncargado({ lugar, onCreado, onCancelar }: { lugar: Lugar; onCread
 
 export default function EncargadosPage() {
   const { data: lugares = [], isLoading } = useLugares()
-  const { data: perfiles = [] } = usePerfiles(null)
+  const { data: perfiles = [] } = useEncargados()
   const cambiar = useCambiarActivo()
   const [creandoEn, setCreandoEn] = useState<string | null>(null)
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
@@ -67,13 +72,23 @@ export default function EncargadosPage() {
   const porLugar = useMemo(() => {
     const m = new Map<string, Perfil[]>()
     for (const p of perfiles) {
-      if (p.rol !== "encargado" || !p.lugar_id) continue
+      if (!p.lugar_id) continue
       m.set(p.lugar_id, [...(m.get(p.lugar_id) ?? []), p])
     }
     return m
   }, [perfiles])
 
   const ordenados = [...lugares].sort((a, b) => Number(b.activo) - Number(a.activo) || a.nombre.localeCompare(b.nombre))
+  // ?ver=sin viene del aviso del Resumen
+  const [params] = useSearchParams()
+  const [soloSin, setSoloSin] = useState(() => params.get("ver") === "sin")
+  const [busqueda, setBusqueda] = useState("")
+  const faltaEncargado = (l: Lugar) => l.activo && !porLugar.get(l.id)?.some((p) => p.activo)
+  const sin = lugares.filter(faltaEncargado).length
+  const filtrados = ordenados.filter(
+    (l) => (!soloSin || faltaEncargado(l) || l.id === creandoEn) && coincide(busqueda, l.nombre, ...(porLugar.get(l.id) ?? []).map((p) => p.nombre)),
+  )
+  const lista = useDeAPoco(filtrados, `${soloSin}|${busqueda}`, 20)
 
   return (
     <Pagina>
@@ -89,14 +104,27 @@ export default function EncargadosPage() {
       ) : lugares.length === 0 ? (
         <Vacio icono={<MapPin className="size-6" />} titulo="Primero creá un lugar" texto="Cada encargado pertenece a un lugar. Crealo en Lugares y precios." />
       ) : (
-        ordenados.map((l) => {
+        <>
+        {lugares.length > MUCHAS && <Buscador valor={busqueda} onCambio={setBusqueda} etiqueta="Buscar por lugar o encargado" />}
+        {(soloSin || (sin > 0 && lugares.length > MUCHAS)) && (
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
+            <button type="button" aria-pressed={!soloSin} onClick={() => setSoloSin(false)} className={cn(pildora(!soloSin), "min-h-11 px-2")}>
+              Todos ({lugares.length})
+            </button>
+            <button type="button" aria-pressed={soloSin} onClick={() => setSoloSin(true)} className={cn(pildora(soloSin), "min-h-11 px-2")}>
+              Sin encargado ({sin})
+            </button>
+          </div>
+        )}
+        {filtrados.length === 0 && <Vacio titulo={busqueda.trim() ? "Nada se llama así" : "Todos los lugares tienen encargado"} />}
+        {lista.visibles.map((l) => {
           const encs = porLugar.get(l.id) ?? []
           const activos = encs.filter((p) => p.activo)
           return (
             <section key={l.id} aria-label={l.nombre} data-tour="encargado-lugar" className={cn(panelClass, "p-4", !l.activo && "apagado")}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="titular truncate text-xl text-foreground">{l.nombre}</h2>
+                  <h2 className="titular break-words text-xl leading-snug text-foreground">{l.nombre}</h2>
                   <p className={cn("text-xs", activos.length ? "text-muted-foreground" : "text-aviso")}>
                     {!l.activo ? "Lugar inactivo" : activos.length === 0 ? "Sin encargado activo" : `${activos.length} ${activos.length === 1 ? "encargado" : "encargados"}`}
                   </p>
@@ -166,7 +194,9 @@ export default function EncargadosPage() {
               )}
             </section>
           )
-        })
+        })}
+        <VerMas quedan={lista.quedan} paso={20} onClick={lista.verMas} />
+        </>
       )}
 
       <p className="text-xs text-muted-foreground">

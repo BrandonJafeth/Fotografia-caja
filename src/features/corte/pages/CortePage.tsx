@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { EyeOff, Loader2, Lock, Printer } from "lucide-react"
 import { sileo } from "sileo"
 import { useLugarActivo, useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
-import { useTurnosRecientes } from "@/features/eventos/hooks/useEventos"
+import { useTurnosConElegido } from "@/features/eventos/hooks/useEventos"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { BotonVolver } from "@/shared/components/app/BotonVolver"
 import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, botonSecundario, campoClass, panelClass, textoNaranja, textoVerde } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
@@ -169,17 +171,21 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
 export default function CortePage() {
   const lugarActivo = useLugarActivo()
   const ciego = useRolMenu() === "impresor"
-  const { data: turnos = [], isLoading } = useTurnosRecientes(lugarActivo)
-  const [elegido, setElegido] = useState<string | null>(null)
+  // ?turno=… viene del reporte, de Eventos o del Resumen
+  const [params] = useSearchParams()
+  const [elegido, setElegido] = useState<string | null>(() => params.get("turno"))
+  const { turnos, isLoading } = useTurnosConElegido(lugarActivo, elegido)
   const turnoId = useMemo(() => {
+    if (isLoading) return null
     if (elegido && turnos.some((t) => t.id === elegido)) return elegido
     return (turnos.find((t) => t.estado === "abierto") ?? turnos[0])?.id ?? null
-  }, [elegido, turnos])
+  }, [elegido, turnos, isLoading])
   const turno = turnos.find((t) => t.id === turnoId) ?? null
   const { data: estado, isLoading: cargandoEstado, dataUpdatedAt } = useEstadoCorte(turnoId)
 
   return (
     <Pagina className="max-w-xl">
+      <BotonVolver />
       <PageHeader
         titulo="Corte de papel"
         ayuda={

@@ -1,46 +1,38 @@
 import { describe, expect, it } from "vitest"
-import { lugaresALaVista } from "./lugaresALaVista"
+import { lugaresALaVista, lugaresConEvento } from "./lugaresALaVista"
 
-const L = (n: number, activo = true) => ({ id: "l" + n, nombre: "Lugar " + n, activo })
-const T = (n: number, horasAtras: number) => ({ lugar_id: "l" + n, abierto_en: new Date(Date.UTC(2026, 0, 1, 12 - horasAtras)).toISOString() })
-const ids = (r: { visibles: { id: string }[] }) => r.visibles.map((l) => l.id)
+const HOY = "2026-01-10"
+const L = (n: number, activo = true) => ({ id: "l" + n, nombre: "Lugar " + String(n).padStart(2, "0"), activo })
+const T = (n: number, horasAtras: number) => ({ lugar_id: "l" + n, abierto_en: new Date(Date.UTC(2026, 0, 10, 20 - horasAtras)).toISOString() })
+const E = (n: number, fecha = HOY) => ({ lugar_id: "l" + n, fecha })
+const cincuenta = Array.from({ length: 50 }, (_, i) => L(i + 1))
+const ids = (r: { id: string }[]) => r.map((l) => l.id)
+
+describe("lugaresConEvento", () => {
+  it("50 lugares: solo los que tienen evento abierto", () => {
+    expect(ids(lugaresConEvento(cincuenta, [E(7), E(12)], [], HOY))).toEqual(["l7", "l12"])
+  })
+  it("vendiendo ahora primero, después el evento más cercano a hoy", () => {
+    const r = lugaresConEvento(cincuenta, [E(1, "2025-06-01"), E(2, "2026-01-11"), E(3), E(4), E(5)], [T(4, 5), T(5, 1)], HOY)
+    expect(ids(r)).toEqual(["l5", "l4", "l3", "l2", "l1"])
+  })
+  it("sin eventos abiertos no hay ninguno, aunque haya pocos lugares", () => {
+    expect(lugaresConEvento([L(1), L(2)], [], [], HOY)).toEqual([])
+  })
+  it("un lugar inactivo solo sale si todavía tiene un turno abierto", () => {
+    expect(ids(lugaresConEvento([L(1, false), L(2, false)], [E(1), E(2)], [T(2, 1)], HOY))).toEqual(["l2"])
+  })
+})
 
 describe("lugaresALaVista", () => {
-  it("pocos lugares: todos a la vista, sin 'Otro lugar'", () => {
-    const r = lugaresALaVista([L(1), L(2), L(3)], [], null)
-    expect(ids(r)).toEqual(["l1", "l2", "l3"])
-    expect(r.quedan).toBe(0)
+  it("nunca más de los que caben", () => {
+    expect(lugaresALaVista(cincuenta, null)).toHaveLength(3)
   })
-
-  it("20 lugares: solo los que tienen turno abierto, el más reciente primero", () => {
-    const lugares = Array.from({ length: 20 }, (_, i) => L(i + 1))
-    const r = lugaresALaVista(lugares, [T(7, 5), T(12, 1), T(3, 3)], null)
-    expect(ids(r)).toEqual(["l12", "l3", "l7"])
-    expect(r.quedan).toBe(17)
+  it("elegir uno que ya está no mueve los botones", () => {
+    expect(ids(lugaresALaVista(cincuenta, L(3)))).toEqual(["l1", "l2", "l3"])
   })
-
-  it("nunca más de 3 aunque haya muchos turnos abiertos", () => {
-    const lugares = Array.from({ length: 20 }, (_, i) => L(i + 1))
-    const r = lugaresALaVista(lugares, [T(1, 1), T(2, 2), T(3, 3), T(4, 4), T(5, 5)], null)
-    expect(r.visibles).toHaveLength(3)
-    expect(r.quedan).toBe(17)
-  })
-
-  it("el lugar elegido siempre está, primero, aunque no tenga turno", () => {
-    const lugares = Array.from({ length: 10 }, (_, i) => L(i + 1))
-    const r = lugaresALaVista(lugares, [T(2, 1), T(3, 2), T(4, 3)], "l9")
-    expect(ids(r)).toEqual(["l9", "l2", "l3"])
-  })
-
-  it("sin turnos y muchos lugares: solo 'Todos' + 'Otro lugar'", () => {
-    const lugares = Array.from({ length: 8 }, (_, i) => L(i + 1))
-    const r = lugaresALaVista(lugares, [], null)
-    expect(r.visibles).toEqual([])
-    expect(r.quedan).toBe(8)
-  })
-
-  it("ignora lugares inactivos salvo si es el elegido", () => {
-    const r = lugaresALaVista([L(1), L(2, false), L(3)], [], "l2")
-    expect(ids(r)).toEqual(["l2", "l1", "l3"])
+  it("el elegido siempre se ve, aunque no tenga evento abierto", () => {
+    expect(ids(lugaresALaVista(cincuenta, L(40)))).toEqual(["l1", "l2", "l40"])
+    expect(ids(lugaresALaVista([], L(9)))).toEqual(["l9"])
   })
 })

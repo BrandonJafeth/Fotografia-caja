@@ -93,7 +93,9 @@ export function unirVentas(
   const remotas: VentaVista[] = servidor.map((v) => ({ ...v, estado: "subida" }))
   // Una corrección/anulación por subir marca la venta (subida o todavía en la cola) como anulada
   const marcar = (v: VentaVista): VentaVista =>
-    porVenta.has(v.id) && !v.anulada ? { ...v, anulada: true, motivo_anulacion: MOTIVO_CORRECCION_LOCAL, corrigiendo: true } : v
+    !porVenta.has(v.id)
+      ? v
+      : { ...v, anulada: true, motivo_anulacion: v.anulada ? v.motivo_anulacion : MOTIVO_CORRECCION_LOCAL, corrigiendo: true }
   // La corregida conserva la hora de la original: a igual hora, la vigente va arriba
   // (si no, el orden queda al azar y parece que la corrección "solo anuló")
   return [...locales, ...remotas]
@@ -121,6 +123,20 @@ export function calcularTotales(ventas: VentaVista[]): Totales {
  */
 export function sePuedeCorregir(v: VentaVista) {
   return !v.anulada && !v.corrigiendo && v.estado !== "error"
+}
+
+/**
+ * Qué venta se abre cuando el super admin toca "Corregir" en una anulada:
+ * - corregida → la vigente que la reemplazó (las correcciones conservan turno y hora);
+ * - anulada sin más → ella misma, para volver a ponerla (SQL 005; solo super admin).
+ * null = no hay nada que hacer (o ya va una corrección en camino).
+ */
+export function corregibleDeAnulada(v: VentaVista, ventas: VentaVista[]): VentaVista | null {
+  if (!v.anulada) return null
+  const hora = new Date(v.vendida_en).getTime()
+  const vigente = ventas.find((x) => !x.anulada && x.turno_id === v.turno_id && new Date(x.vendida_en).getTime() === hora)
+  if (vigente) return sePuedeCorregir(vigente) ? vigente : null
+  return fueCorregida(v) || v.corrigiendo || v.estado !== "subida" ? null : v
 }
 
 /** La venta se anuló porque se corrigió (hay otra que la reemplaza), no se anuló sin más. */

@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js"
 import { supabase } from "@/shared/lib/supabase"
+import { traerTodo } from "@/shared/lib/traerTodo"
 import type { Perfil, Rol } from "@/shared/types/database.types"
 
 export interface NuevoAcceso {
@@ -32,12 +33,19 @@ export async function crearAcceso(v: NuevoAcceso): Promise<AccesoCreado> {
   return data
 }
 
-export async function listarPerfiles(lugarId: string | null): Promise<Perfil[]> {
-  let q = supabase.from("perfiles").select("*").neq("rol", "super_admin").order("creado_en", { ascending: false })
-  if (lugarId) q = q.eq("lugar_id", lugarId)
-  const { data, error } = await q
-  if (error) throw error
-  return data
+/** Los accesos se acumulan (uno por persona y evento): sin traerTodo, pasados 1000 faltarían los más viejos. */
+export function listarPerfiles(lugarId: string | null): Promise<Perfil[]> {
+  return traerTodo((desde, hasta) => {
+    const q = supabase.from("perfiles").select("*").neq("rol", "super_admin").order("creado_en", { ascending: false }).order("id").range(desde, hasta)
+    return lugarId ? q.eq("lugar_id", lugarId) : q
+  })
+}
+
+/** Solo encargados, de todos los lugares (Resumen y Encargados no necesitan a los cajeros). */
+export function listarEncargados(): Promise<Perfil[]> {
+  return traerTodo((desde, hasta) =>
+    supabase.from("perfiles").select("*").eq("rol", "encargado").order("creado_en", { ascending: false }).order("id").range(desde, hasta),
+  )
 }
 
 export async function cambiarActivo(id: string, activo: boolean) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { OpCorreccion, OpVenta } from "@/shared/offline/outbox"
-import { calcularTotales, fueCorregida, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
+import { calcularTotales, corregibleDeAnulada, fueCorregida, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
 
 const servidor: VentaServidor = {
   id: "v1",
@@ -85,6 +85,28 @@ describe("unirVentas", () => {
     expect(ventas).toHaveLength(1)
     expect(ventas[0]).toMatchObject({ id: "v2", anulada: true, estado: "pendiente", corrigiendo: true })
     expect(calcularTotales(ventas).ventas).toBe(0)
+  })
+
+  it("super admin: desde la corregida se abre la vigente; una anulada se puede volver a poner", () => {
+    const vieja = { ...servidor, anulada: true, motivo_anulacion: "Corregida: antes 3 fotos, efectivo" }
+    const nueva = { ...servidor, id: "v1b", cantidad: 2, total: 5000 }
+    const lista = unirVentas([vieja, nueva], [], [], delTurno)
+    expect(corregibleDeAnulada(lista.find((v) => v.id === "v1")!, lista)?.id).toBe("v1b")
+    expect(corregibleDeAnulada(lista.find((v) => v.id === "v1b")!, lista)).toBeNull()
+
+    // se corrigió y después se anuló: se recupera desde la última, no desde la primera
+    const anulada = { ...nueva, anulada: true, motivo_anulacion: "error (antes 2 fotos, efectivo)" }
+    const lista2 = unirVentas([vieja, anulada], [], [], delTurno)
+    expect(corregibleDeAnulada(lista2.find((v) => v.id === "v1")!, lista2)).toBeNull()
+    expect(corregibleDeAnulada(lista2.find((v) => v.id === "v1b")!, lista2)?.id).toBe("v1b")
+  })
+
+  it("recuperar una anulada: mientras sube, suma la nueva y no deja repetirlo", () => {
+    const anulada = { ...servidor, anulada: true, motivo_anulacion: "error (antes 3 fotos, efectivo)" }
+    const lista = unirVentas([anulada], [], [], delTurno, [correccion(2, 5000)])
+    const vieja = lista.find((v) => v.id === "v1")!
+    expect(vieja).toMatchObject({ corrigiendo: true, motivo_anulacion: anulada.motivo_anulacion })
+    expect(calcularTotales(lista)).toMatchObject({ ventas: 1, total: 5000 })
   })
 
   it("una venta rechazada por el servidor no se corrige (se reintenta o descarta)", () => {

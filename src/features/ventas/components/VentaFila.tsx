@@ -28,9 +28,10 @@ export function EstadoVentaBadge({ estado, anulada, corregida }: { estado: Venta
   )
 }
 
-export function VentaFila({ venta, accion }: { venta: VentaVista; accion?: React.ReactNode }) {
+/** `accionAbajo`: en el teléfono los botones van en su propia línea (si son más de uno o largos). */
+export function VentaFila({ venta, accion, accionAbajo }: { venta: VentaVista; accion?: React.ReactNode; accionAbajo?: boolean }) {
   return (
-    <li className={cn("flex items-center gap-3 px-4 py-3", venta.anulada && "apagado")}>
+    <li className={cn("flex items-center gap-x-3 px-4 py-3", accionAbajo && "flex-wrap sm:flex-nowrap", venta.anulada && "apagado")}>
       <div className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:text-sm">{fmtHora(venta.vendida_en)}</div>
       <div className="min-w-0 flex-1">
         <p className={cn("font-semibold text-foreground", venta.anulada && "line-through")}>
@@ -41,14 +42,14 @@ export function VentaFila({ venta, accion }: { venta: VentaVista; accion?: React
           <EstadoVentaBadge estado={venta.estado} anulada={venta.anulada} corregida={fueCorregida(venta)} />
         </div>
         {venta.anulada && venta.motivo_anulacion && (
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {fueCorregida(venta) ? "Reemplazada por la de arriba · " : "Motivo: "}
+          <p className="mt-0.5 break-words text-xs text-muted-foreground">
+            {fueCorregida(venta) ? "Ya no cuenta: vale la de arriba · " : "Motivo: "}
             {venta.motivo_anulacion}
           </p>
         )}
         {venta.estado === "error" && venta.error && <p className="mt-0.5 text-xs text-destructive">{venta.error}</p>}
       </div>
-      {accion}
+      {accionAbajo && accion ? <div className="-mb-1.5 flex w-full justify-end sm:mb-0 sm:w-auto">{accion}</div> : accion}
     </li>
   )
 }

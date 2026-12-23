@@ -1,5 +1,9 @@
 import type { FilaReporte } from "@/shared/types/database.types"
 import { fmtCRCTexto } from "@/shared/lib/formato"
+import { agruparPorLugar } from "./porLugar"
+
+/** WhatsApp abre con el texto en la dirección: muy largo no abre (y nadie lo lee). */
+const MAX_LINEAS = 20
 
 export interface Resumen {
   eventos: number
@@ -46,11 +50,19 @@ export function textoReporte(titulo: string, periodo: string, filas: FilaReporte
     `Gastos: ${fmtCRCTexto(r.gastos)}`,
     `*Ganancia: ${fmtCRCTexto(r.ganancia)}*`,
   ]
-  if (filas.length > 1) {
+  const porLugar = agruparPorLugar(filas)
+  if (filas.length > MAX_LINEAS && porLugar.length > 1) {
+    lineas.push("", "*Por lugar*")
+    for (const l of porLugar.slice(0, MAX_LINEAS)) {
+      lineas.push(`• ${l.lugar} (${l.eventos} ${l.eventos === 1 ? "evento" : "eventos"}): ${fmtCRCTexto(l.ventas)} → ganancia ${fmtCRCTexto(l.ganancia)}`)
+    }
+    if (porLugar.length > MAX_LINEAS) lineas.push(`…y ${porLugar.length - MAX_LINEAS} lugares más (ya sumados arriba)`)
+  } else if (filas.length > 1) {
     lineas.push("", "*Por evento*")
-    for (const f of filas) {
+    for (const f of filas.slice(0, MAX_LINEAS)) {
       lineas.push(`• ${f.evento} (${f.fecha}, ${f.lugar}): ${f.fotos} fotos, ${fmtCRCTexto(f.ventas_total)} → ganancia ${fmtCRCTexto(f.ganancia)}`)
     }
+    if (filas.length > MAX_LINEAS) lineas.push(`…y ${filas.length - MAX_LINEAS} eventos más (ya sumados arriba)`)
   }
   return lineas.join("\n")
 }

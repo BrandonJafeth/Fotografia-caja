@@ -37,6 +37,8 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
   const [cantidad, setCantidad] = useState(venta.cantidad)
   const [metodo, setMetodo] = useState<MetodoPago>(venta.metodo)
   const [motivo, setMotivo] = useState("")
+  // Anulada = el super admin la vuelve a poner (crea la correcta; la anulada queda en el registro)
+  const recuperar = venta.anulada
   const [confirmarAnular, setConfirmarAnular] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
@@ -49,7 +51,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
   const precio = cantidad === venta.cantidad ? venta.total : lugar ? calcularPrecio(lugar, paquetes, cantidad) : null
 
   const motivoLimpio = motivo.trim()
-  const sinCambios = cantidad === venta.cantidad && metodo === venta.metodo
+  const sinCambios = !recuperar && cantidad === venta.cantidad && metodo === venta.metodo
 
   const ejecutar = async (cambio: CambioVenta) => {
     if (!usuarioId || guardando) return
@@ -58,7 +60,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
     try {
       await corregirVenta({ venta, cambio, motivo: motivoLimpio || null, usuarioId })
       sileo.success({
-        title: anular ? "Venta anulada" : "Venta corregida",
+        title: anular ? "Venta anulada" : recuperar ? "Venta puesta de nuevo" : "Venta corregida",
         description: anular ? "Queda en el registro con el motivo." : `${fotos(cambio.cantidad)} · ${fmtCRC(cambio.total)} · ${nombreMetodo(cambio.metodo)}`,
         duration: 1800,
       })
@@ -75,9 +77,9 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Corregir venta</DialogTitle>
+        <DialogTitle>{recuperar ? "Volver a poner esta venta" : "Corregir venta"}</DialogTitle>
         <DialogDescription>
-          {fmtHora(venta.vendida_en)} · antes: {fotos(venta.cantidad)} · {fmtCRC(venta.total)} · {nombreMetodo(venta.metodo)}
+          {fmtHora(venta.vendida_en)} · {recuperar ? "estaba anulada: " : "ahora dice: "}{fotos(venta.cantidad)} · {fmtCRC(venta.total)} · {nombreMetodo(venta.metodo)}
         </DialogDescription>
       </DialogHeader>
 
@@ -147,7 +149,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
           placeholder="ej. eran 2 fotos, no 3 · se registró dos veces"
           className={campoClass}
         />
-        <p className="mt-1 text-xs text-muted-foreground">Opcional para corregir; obligatorio para anular.</p>
+        <p className="mt-1 text-xs text-muted-foreground">{recuperar ? "Opcional." : "Opcional para corregir; obligatorio para anular."}</p>
       </div>
 
       <button
@@ -157,24 +159,26 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
         className="btn-primario flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold"
       >
         {guardando && <Loader2 className="size-4 animate-spin" />}
-        {precio === null ? "Faltan los precios del lugar" : `Guardar corrección · ${fmtCRC(precio)}`}
+        {precio === null ? "Faltan los precios del lugar" : `${recuperar ? "Volver a ponerla" : "Guardar corrección"} · ${fmtCRC(precio)}`}
       </button>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={cn("grid gap-2", !recuperar && "grid-cols-2")}>
         <button type="button" className={botonSecundario} onClick={onCerrar}>
           Cancelar
         </button>
-        <button
-          type="button"
-          disabled={guardando || !motivoLimpio}
-          onClick={() => (confirmarAnular ? ejecutar({ cantidad: 0, metodo: venta.metodo, total: 0 }) : setConfirmarAnular(true))}
-          className={cn(
-            "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-50",
-            confirmarAnular ? "bg-destructive text-primary-foreground" : "text-destructive hover:bg-destructive/10",
-          )}
-        >
-          <Ban className="size-4" /> {confirmarAnular ? "Sí, anularla" : "Anular venta"}
-        </button>
+        {!recuperar && (
+          <button
+            type="button"
+            disabled={guardando || !motivoLimpio}
+            onClick={() => (confirmarAnular ? ejecutar({ cantidad: 0, metodo: venta.metodo, total: 0 }) : setConfirmarAnular(true))}
+            className={cn(
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-50",
+              confirmarAnular ? "bg-destructive text-primary-foreground" : "text-destructive hover:bg-destructive/10",
+            )}
+          >
+            <Ban className="size-4" /> {confirmarAnular ? "Sí, anularla" : "Anular venta"}
+          </button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">
         Nada se borra: la venta queda en el registro como anulada, con el motivo y quién lo hizo. Al corregir se guarda una nueva

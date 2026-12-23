@@ -1,4 +1,4 @@
-/** Cuántos lugares caben como botones arriba (envuelven en 2 filas como mucho a 360 px). */
+/** Cuántos lugares caben como botones en una sola fila (computadora). */
 export const MAX_A_LA_VISTA = 3
 
 interface LugarMin {
@@ -8,38 +8,34 @@ interface LugarMin {
 }
 
 /**
- * Qué lugares mostrar como botones en la barra del super admin.
- * Ahorra tiempo: arriba van solo los lugares donde HOY hay trabajo (turno abierto),
- * el más reciente primero, y el que está elegido aunque no tenga turno.
- * Si hay pocos lugares activos, van todos. El resto queda en "Otro lugar".
+ * Lugares con un evento abierto: es donde hay trabajo, los únicos que van a la vista.
+ * Primero los que están vendiendo ahora (turno abierto, el más reciente antes);
+ * después los del evento más cercano a hoy (uno de hace meses sin cerrar queda al final).
  */
-export function lugaresALaVista<L extends LugarMin>(
+export function lugaresConEvento<L extends LugarMin>(
   lugares: L[],
+  eventosAbiertos: { lugar_id: string; fecha: string }[],
   turnosAbiertos: { lugar_id: string; abierto_en: string }[],
-  seleccionado: string | null,
-  max = MAX_A_LA_VISTA,
-): { visibles: L[]; quedan: number } {
-  const activos = lugares.filter((l) => l.activo)
-  const elegido = lugares.find((l) => l.id === seleccionado)
-
-  let candidatos: L[]
-  if (activos.length <= max) {
-    candidatos = activos
-  } else {
-    // último turno abierto por lugar → los de trabajo más reciente primero
-    const reciente = new Map<string, number>()
-    for (const t of turnosAbiertos) {
-      const ms = new Date(t.abierto_en).getTime()
-      if (ms > (reciente.get(t.lugar_id) ?? 0)) reciente.set(t.lugar_id, ms)
-    }
-    candidatos = activos.filter((l) => reciente.has(l.id)).sort((a, b) => reciente.get(b.id)! - reciente.get(a.id)!)
+  hoy: string,
+): L[] {
+  const turno = new Map<string, number>()
+  for (const t of turnosAbiertos) turno.set(t.lugar_id, Math.max(turno.get(t.lugar_id) ?? 0, Date.parse(t.abierto_en)))
+  const dias = new Map<string, number>()
+  for (const e of eventosAbiertos) {
+    const d = Math.abs(Date.parse(e.fecha) - Date.parse(hoy))
+    dias.set(e.lugar_id, Math.min(dias.get(e.lugar_id) ?? Infinity, d))
   }
+  return lugares
+    .filter((l) => turno.has(l.id) || (l.activo && dias.has(l.id)))
+    .sort(
+      (a, b) =>
+        (turno.get(b.id) ?? 0) - (turno.get(a.id) ?? 0) || (dias.get(a.id) ?? 0) - (dias.get(b.id) ?? 0) || a.nombre.localeCompare(b.nombre),
+    )
+}
 
-  // el elegido siempre a la vista, primero si no venía
-  if (elegido && !candidatos.some((l) => l.id === elegido.id)) candidatos = [elegido, ...candidatos]
-  else if (elegido) candidatos = [elegido, ...candidatos.filter((l) => l.id !== elegido.id)]
-
-  const visibles = candidatos.slice(0, max)
-  const total = new Set([...activos.map((l) => l.id), ...(elegido ? [elegido.id] : [])]).size
-  return { visibles, quedan: total - visibles.length }
+/** Los que caben en la fila. El elegido siempre está; si no cabía, ocupa el último puesto (los demás no se mueven). */
+export function lugaresALaVista<L extends LugarMin>(conEvento: L[], elegido: L | null, max = MAX_A_LA_VISTA): L[] {
+  const primeros = conEvento.slice(0, max)
+  if (!elegido || primeros.some((l) => l.id === elegido.id)) return primeros
+  return [...primeros.slice(0, max - 1), elegido]
 }
