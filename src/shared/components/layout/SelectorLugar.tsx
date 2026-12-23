@@ -89,8 +89,8 @@ export function BarraLugares() {
           }}
           // alto fijo con muchos lugares: al buscar, la lista se acorta y el campo quedaría tapado por el teclado
           className={cn(
-            "max-h-[88svh] gap-3 rounded-t-3xl outline-none md:mx-auto md:max-w-3xl border-border bg-popover pb-[calc(0.75rem+var(--safe-area-inset-bottom))]",
-            lugares.length > MUCHAS && "h-[88svh]",
+            "max-h-[calc(var(--alto-visible,100dvh)*0.88)] gap-3 rounded-t-3xl outline-none md:mx-auto md:max-w-3xl border-border bg-popover pb-[calc(0.75rem+var(--safe-area-inset-bottom))]",
+            lugares.length > MUCHAS && "h-[calc(var(--alto-visible,100dvh)*0.88)]",
           )}
         >
           <ContenidoHoja lugares={lugares} conEvento={conEvento} vendiendo={vendiendo} onCerrar={() => setHoja(false)} />

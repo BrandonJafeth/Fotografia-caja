@@ -41,7 +41,7 @@ export function EstadoSync({ className }: { className?: string }) {
         ) : (
           <CheckCircle2 className="size-5 shrink-0 text-exito" />
         )}
-        <span className="truncate font-medium text-foreground/85">
+        <span className="min-w-0 break-words font-medium leading-snug text-foreground">
           {n > 0 ? etiqueta(n, ventas) : "Todo subido"}
           {!isOnline && <span className="text-muted-foreground"> · sin señal</span>}
         </span>
@@ -50,7 +50,7 @@ export function EstadoSync({ className }: { className?: string }) {
         type="button"
         onClick={sincronizar}
         disabled={sincronizando || n === 0}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary/15 px-3 py-2 text-sm font-semibold text-acento transition hover:bg-primary/25 disabled:opacity-50"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary/15 px-3 py-2 text-sm font-semibold text-acento transition hover:bg-primary/25 disabled:bg-secondary disabled:text-muted-foreground"
       >
         {sincronizando && <Loader2 className="size-4 animate-spin" />}
         Sincronizar

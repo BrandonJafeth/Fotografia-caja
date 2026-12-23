@@ -56,6 +56,10 @@ supabase/
 - Cierre de caja a ciegas (`features/caja`): el cajero no ve total ni efectivo, solo ventas, fotos y SINPE; al final cuenta el efectivo
   → rpc `cerrar_caja` (una vez por turno; el servidor calcula lo esperado) y `nota_cierre`. Encargado/super admin ven `cierres_caja`
   en Ventas y pueden `reabrir_cierre`. Requiere `supabase/migrations/003_cierre_de_caja.sql` (la corre el dueño a mano).
+  Una sola caja por turno (`supabase/migrations/007_caja_cerrada.sql`, la corre el dueño a mano): la cierra quien tiene la plata (cajero, encargado o super admin,
+  estos dos en Ventas) y suma las ventas de todos. Cerrada, nadie vende ni corrige como cajero (`cierreDeCaja` en `features/caja/cajaCerrada.ts`) hasta "Volver a abrir la caja".
+  Lo vendido antes del cierre que sube tarde sí entra y lo esperado se recalcula. `turno_completo = false` son cierres viejos, de una sola persona.
+- Quién vendió: `useNombres` (nombre por id) y `porVendedor`. Super admin de encargado: `lugares.atendido_por` (007), botón "Lo atiendo yo" en Encargados.
 - Corte de papel a ciegas del impresor: no ve fotos vendidas, papel esperado ni diferencia (UI por `useRolMenu`, y `estado_corte` le devuelve NULL).
   Requiere `supabase/migrations/004_corte_ciego_impresor.sql` (la corre el dueño a mano).
 - Super admin: corrige las veces que haga falta (en una "Corregida" se abre la vigente, `corregibleDeAnulada`), vuelve a poner una anulada y pasa
@@ -96,6 +100,7 @@ Todo con prefijo `fotografia-caja-*`: `-sesion` (zustand), `-auth` (Supabase), `
 
 Tailwind v4 (`@tailwindcss/vite`), shadcn/ui en `shared/components/ui`, helpers en `shared/components/app` (Panel, Pagina, estilos).
 Neutro gris/blanco, Poppins, WCAG AA (ver `DESIGN.md`): usar tokens (`bg-card`, `text-acento`, `text-exito`, `text-aviso`, `text-destructive`, `btn-primario`), nunca hex sueltos. Títulos `.titular`, montos `.cifra`. Mobile-first, oscuro por defecto.
+Diálogos: usar `DialogContent` sin fijarle alto (la base ya lo limita a lo visible, también con teclado: `ajustar-teclado.tsx`). Campos lado a lado: `items-end` y mismo alto.
 Toasts con `sileo`. Alias `@` → `src/`.
 
 ## Deploy (Cloudflare Pages)

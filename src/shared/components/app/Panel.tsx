@@ -104,7 +104,7 @@ export function PageHeader({
           <h1 className="titular text-[1.75rem] leading-tight text-foreground">{titulo}</h1>
           {subtitulo && <p className="mt-1 text-sm text-muted-foreground">{subtitulo}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <BotonRecorrido compacto={!!accion} onAbrir={() => setOculta(false)} />
           {accion}
         </div>

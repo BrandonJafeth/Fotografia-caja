@@ -6,10 +6,10 @@ export const botonPrimario =
   "btn-primario inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
 
 export const botonSecundario =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground"
 
 export const campoClass =
-  "w-full rounded-xl border border-input bg-background px-4 py-3 text-base text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
+  "w-full rounded-xl border border-input bg-background px-4 py-3 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
 
 /** Chip de opción (rol, método de pago, filtro). Activo = aro dorado. */
 export const pildora = (activo: boolean) =>

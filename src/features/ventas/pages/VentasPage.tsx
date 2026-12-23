@@ -20,6 +20,9 @@ import { OperacionesConError } from "../components/OperacionesConError"
 import { SelectorTurno } from "@/features/eventos/components/SelectorTurno"
 import { VerMas } from "@/shared/components/app/VerMas"
 import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
+import { porSubirPorTurno } from "@/features/caja/cajaCerrada"
+import { useNombres } from "@/features/accesos/hooks/useAccesos"
+import { VendidoPorPersona } from "../components/VendidoPorPersona"
 import { CierresTurno } from "@/features/caja/components/CierresTurno"
 
 /** Super admin: corregir otra vez una ya corregida, o volver a poner una anulada por error. */
@@ -44,6 +47,7 @@ export default function VentasPage() {
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
   const lista = useDeAPoco(ventas, turnoId)
+  const nombre = useNombres(ventas.map((v) => v.cajero_id))
   const [anulando, setAnulando] = useState<VentaVista | null>(null)
   const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
   const [motivo, setMotivo] = useState("")
@@ -68,8 +72,8 @@ export default function VentasPage() {
         titulo="Ventas"
         ayuda={
           esSuper
-            ? "Elegí el turno y buscá la venta. Corregir cambia las fotos o la forma de pago, las veces que haga falta. Si una se anuló por error, tocá Volver a poner. Nada se borra."
-            : "Todas las ventas de un turno. Corregir cambia las fotos o la forma de pago; Anular la deja sin efecto y pide un motivo. Nada se borra: siempre queda el registro."
+            ? "Elegí el turno y ves quién hizo cada venta. Si vos tenés la plata, cerrá la caja aquí. Corregir cambia las fotos o la forma de pago, las veces que haga falta. Si una se anuló por error, tocá Volver a poner. Nada se borra."
+            : "Todas las ventas de un turno y quién las hizo. Si vos tenés la plata, cerrá la caja aquí. Corregir cambia las fotos o la forma de pago; Anular la deja sin efecto y pide un motivo. Nada se borra: siempre queda el registro."
         }
       />
       <OperacionesConError />
@@ -91,7 +95,8 @@ export default function VentasPage() {
             <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
           </div>
           <EstadoSync />
-          {turnoId && <CierresTurno turnoId={turnoId} lugarId={lugarActivo} />}
+          {turnoId && <CierresTurno turnoId={turnoId} hayVentas={totales.ventas > 0} porSubir={porSubirPorTurno(ventas).get(turnoId) ?? 0} />}
+          <VendidoPorPersona ventas={ventas} nombre={nombre} />
 
           {isLoading && ventas.length === 0 ? (
             <div className={cn(panelClass, "h-40 animate-pulse")} />
@@ -103,6 +108,7 @@ export default function VentasPage() {
                 <VentaFila
                   key={v.id}
                   venta={v}
+                  vendedor={nombre(v.cajero_id)}
                   accionAbajo
                   accion={
                     sePuedeCorregir(v) ? (
@@ -133,7 +139,7 @@ export default function VentasPage() {
       <CorregirVenta venta={corrigiendo} onCerrar={() => setCorrigiendo(null)} />
 
       <Dialog open={!!anulando} onOpenChange={(o) => !o && setAnulando(null)}>
-        <DialogContent className="rounded-3xl">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Anular venta</DialogTitle>
             <DialogDescription>
@@ -148,7 +154,7 @@ export default function VentasPage() {
             <button type="button" className={botonSecundario} onClick={() => setAnulando(null)}>
               Cancelar
             </button>
-            <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-60" disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
+            <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground" disabled={!motivo.trim() || anular.isPending} onClick={confirmarAnular}>
               {anular.isPending && <Loader2 className="size-4 animate-spin" />} Anular
             </button>
           </div>

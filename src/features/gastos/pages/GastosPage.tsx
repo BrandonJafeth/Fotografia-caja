@@ -95,8 +95,8 @@ export default function GastosPage() {
           <Panel>
             <form onSubmit={enviar} data-tour="form-gasto" className="grid grid-cols-1 gap-4">
               <div>
-                <p className="mb-1.5 text-sm font-medium text-foreground/80">¿Qué se pagó?</p>
-                <div className="grid grid-cols-3 gap-1.5">
+                <p className="mb-1.5 text-sm font-medium text-muted-foreground">¿Qué se pagó?</p>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(max(6.25rem,30%),1fr))] gap-1.5">
                   {TIPOS.map((t) => (
                     <button key={t} type="button" onClick={() => elegirTipo(t)} className={cn(pildora(tipo === t), "border border-border px-2 py-2.5")}>
                       {t}
@@ -107,16 +107,16 @@ export default function GastosPage() {
 
               {esPersonal ? (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 items-end gap-3">
                     <div className="min-w-0">
-                      <p className="mb-1.5 text-sm font-medium text-foreground/80">¿Cuántas personas?</p>
-                      <div className="flex items-center justify-between rounded-xl border border-input bg-background p-1">
+                      <p className="mb-1.5 text-sm font-medium text-muted-foreground">¿Cuántas personas?</p>
+                      <div className="flex h-14 items-center justify-between rounded-xl border border-input bg-background px-1">
                         <button
                           type="button"
                           aria-label="Una persona menos"
                           disabled={personas <= 1}
                           onClick={() => setPersonas((n) => Math.max(1, n - 1))}
-                          className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
+                          className="flex size-11 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
                         >
                           <Minus className="size-4" />
                         </button>
@@ -126,7 +126,7 @@ export default function GastosPage() {
                           aria-label="Una persona más"
                           disabled={personas >= 50}
                           onClick={() => setPersonas((n) => Math.min(50, n + 1))}
-                          className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
+                          className="flex size-11 items-center justify-center rounded-lg bg-secondary text-foreground disabled:opacity-40"
                         >
                           <Plus className="size-4" />
                         </button>
@@ -141,7 +141,7 @@ export default function GastosPage() {
                         value={monto}
                         onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))}
                         placeholder="0"
-                        className={cn(campoClass, "text-xl font-bold")}
+                        className={cn(campoClass, "h-14 text-xl font-bold")}
                       />
                     </div>
                   </div>
@@ -151,7 +151,7 @@ export default function GastosPage() {
                   </div>
                 </>
               ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
                   <div>
                     <Etiqueta htmlFor="concepto">{tipo === "Otro" ? "¿Qué fue?" : "Detalle (opcional)"}</Etiqueta>
                     <input
@@ -159,7 +159,7 @@ export default function GastosPage() {
                       value={concepto}
                       onChange={(e) => setConcepto(e.target.value)}
                       placeholder={tipo === "Otro" ? "ej. Marcos para fotos" : tipo}
-                      className={campoClass}
+                      className={cn(campoClass, "h-14")}
                     />
                   </div>
                   <div>
@@ -171,7 +171,7 @@ export default function GastosPage() {
                       value={monto}
                       onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))}
                       placeholder="0"
-                      className={cn(campoClass, "text-xl font-bold")}
+                      className={cn(campoClass, "h-14 text-xl font-bold")}
                     />
                   </div>
                 </div>
@@ -207,16 +207,16 @@ export default function GastosPage() {
           ) : (
             <ul data-tour="lista-gastos" className={cn(panelClass, "divide-y divide-border overflow-hidden")}>
               {gastos.map((g) => (
-                <li key={g.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-foreground">{g.concepto}</p>
+                <li key={g.id} className="flex flex-wrap items-center gap-x-3 px-4 py-3">
+                  <div className="min-w-[9rem] flex-1">
+                    <p className="break-words font-semibold text-foreground">{g.concepto}</p>
                     {g.estado !== "subido" && (
                       <p className={cn("flex items-center gap-1 text-xs font-semibold", g.estado === "error" ? "text-destructive" : textoNaranja)}>
                         <Clock3 className="size-3.5" /> {g.estado === "error" ? `Con error: ${g.error ?? ""}` : "Pendiente de subir"}
                       </p>
                     )}
                   </div>
-                  <span className="font-bold tabular-nums text-foreground">{fmtCRC(g.monto)}</span>
+                  <span className="cifra ml-auto font-bold text-foreground">{fmtCRC(g.monto)}</span>
                   {g.estado === "subido" && (
                     <div className="flex shrink-0">
                       <button type="button" onClick={() => setAEditar(g)} aria-label={`Editar ${g.concepto}`} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -261,7 +261,7 @@ export default function GastosPage() {
 function EditarGasto({ gasto, onCerrar }: { gasto: GastoVista | null; onCerrar: () => void }) {
   return (
     <Dialog open={!!gasto} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent className="rounded-2xl border-border bg-popover">
+      <DialogContent>
         {gasto && <FormEditarGasto key={gasto.id} gasto={gasto} onCerrar={onCerrar} />}
       </DialogContent>
     </Dialog>

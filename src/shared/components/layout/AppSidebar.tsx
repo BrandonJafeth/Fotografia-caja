@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/shared/components/ui/sidebar"
+import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { useTheme } from "@/shared/components/theme-provider"
 import { Button } from "@/shared/components/ui/button"
 import { menuDe, SECCIONES } from "@/app/router/permisos"
@@ -24,7 +25,11 @@ export function AppSidebar() {
   const [letraGrande, setLetraGrande] = useLetraGrande()
   const { pathname } = useLocation()
   const rol = useRolMenu()
-  const atendiendo = useSesionStore((s) => s.lugarSeleccionado !== null)
+  const miId = useSesionStore((s) => s.perfil?.id)
+  const conLugarElegido = useSesionStore((s) => s.lugarSeleccionado !== null)
+  // Si es el encargado de algún lugar, Vender y Corte quedan siempre a la mano
+  const { data: lugares = [] } = useLugares(rol === "super_admin")
+  const atendiendo = conLugarElegido || lugares.some((l) => l.activo && !!l.atendido_por && l.atendido_por === miId)
   const secciones = menuDe(rol, atendiendo)
 
   const isDark =
@@ -32,7 +37,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-b border-sidebar-border px-4 flex flex-row items-center justify-between min-h-[calc(3.5rem+var(--safe-area-inset-top))] pt-(--safe-area-inset-top) lg:min-h-[60px] lg:pt-0 py-3">
+      <SidebarHeader className="border-b border-sidebar-border px-4 flex flex-row items-center justify-between min-h-[calc(3.5rem+var(--safe-area-inset-top))] pt-(--safe-area-inset-top) lg:min-h-[60px] lg:pt-0 pb-0">
         <div className="flex min-w-0 items-center gap-2.5">
           <img src="/marca/obturador.png" alt="" width={36} height={36} className="size-9 shrink-0" />
           <div className="min-w-0 leading-tight">

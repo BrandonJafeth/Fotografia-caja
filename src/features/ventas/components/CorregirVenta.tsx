@@ -25,7 +25,7 @@ const fotos = (n: number) => `${n} ${n === 1 ? "foto" : "fotos"}`
 export function CorregirVenta({ venta, onCerrar }: { venta: VentaVista | null; onCerrar: () => void }) {
   return (
     <Dialog open={!!venta} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto rounded-3xl">
+      <DialogContent>
         {venta && <Formulario key={venta.id} venta={venta} onCerrar={onCerrar} />}
       </DialogContent>
     </Dialog>
@@ -146,7 +146,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
           id="motivo-correccion"
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="ej. eran 2 fotos, no 3 · se registró dos veces"
+          placeholder="ej. eran 2 fotos, no 3"
           className={campoClass}
         />
         <p className="mt-1 text-xs text-muted-foreground">{recuperar ? "Opcional." : "Opcional para corregir; obligatorio para anular."}</p>
@@ -172,7 +172,7 @@ function Formulario({ venta, onCerrar }: { venta: VentaVista; onCerrar: () => vo
             disabled={guardando || !motivoLimpio}
             onClick={() => (confirmarAnular ? ejecutar({ cantidad: 0, metodo: venta.metodo, total: 0 }) : setConfirmarAnular(true))}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-50",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:text-muted-foreground",
               confirmarAnular ? "bg-destructive text-primary-foreground" : "text-destructive hover:bg-destructive/10",
             )}
           >

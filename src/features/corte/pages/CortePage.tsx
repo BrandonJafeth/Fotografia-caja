@@ -90,7 +90,7 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
 
   return (
     <>
-      <div data-tour="papel" className="grid grid-cols-3 gap-2.5">
+      <div data-tour="papel" className="grid grid-cols-3 items-end gap-2.5">
         <CampoPapel id="inicial" etiqueta="Papel inicial" valor={inicial} onCambio={setInicial} deshabilitado={soloLectura} />
         <CampoPapel id="sucio" etiqueta="Sucio" valor={sucio} onCambio={setSucio} deshabilitado={soloLectura} />
         <CampoPapel id="final" etiqueta="Papel final" valor={final} onCambio={setFinal} deshabilitado={soloLectura} />
@@ -108,15 +108,15 @@ function FormCorte({ turno, estado }: { turno: TurnoConEvento; estado: EstadoCor
       ) : (
         <>
         <div data-tour="cuenta-papel" className={cn(panelClass, "grid grid-cols-3 divide-x divide-border p-0")}>
-          <div className="p-4 text-center">
+          <div className="flex min-w-0 flex-col justify-between px-1.5 py-4 text-center">
             <p className="text-xs font-semibold text-muted-foreground">Fotos vendidas</p>
             <p className="mt-1 cifra text-3xl font-bold text-foreground">{fotos}</p>
           </div>
-          <div className="p-4 text-center">
+          <div className="flex min-w-0 flex-col justify-between px-1.5 py-4 text-center">
             <p className="text-xs font-semibold text-muted-foreground">Papel esperado</p>
             <p className="mt-1 cifra text-3xl font-bold text-foreground">{esperado ?? "—"}</p>
           </div>
-          <div className="p-4 text-center">
+          <div className="flex min-w-0 flex-col justify-between px-1.5 py-4 text-center">
             <p className="text-xs font-semibold text-muted-foreground">Diferencia</p>
             <p className={cn("mt-1 cifra text-3xl font-bold", diferencia === null ? "text-muted-foreground" : cuadra ? textoVerde : textoNaranja)}>
               {diferencia === null ? "—" : diferencia > 0 ? `+${diferencia}` : diferencia}

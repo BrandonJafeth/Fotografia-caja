@@ -30,7 +30,7 @@ export function EditarAcceso({
 }) {
   return (
     <Sheet open={!!perfil} onOpenChange={(o) => !o && onCerrar()}>
-      <SheetContent side="bottom" className="max-h-[92svh] overflow-y-auto rounded-t-3xl border-border bg-popover pb-[calc(1rem+var(--safe-area-inset-bottom))]">
+      <SheetContent side="bottom" className="max-h-[calc(var(--alto-visible,100dvh)*0.92)] overflow-y-auto rounded-t-3xl border-border bg-popover pb-[calc(1rem+var(--safe-area-inset-bottom))]">
         {perfil && <Formulario key={perfil.id + perfil.expira_en + perfil.activo} perfil={perfil} onCerrar={onCerrar} onPinNuevo={onPinNuevo} />}
       </SheetContent>
     </Sheet>

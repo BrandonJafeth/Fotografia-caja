@@ -29,6 +29,13 @@ export async function actualizarLugar(id: string, datos: TablesUpdate<"lugares">
   return data
 }
 
+/** El super admin se pone (o se quita) como encargado del lugar. */
+export async function atenderLugar(id: string, perfilId: string | null) {
+  const { error } = await supabase.from("lugares").update({ atendido_por: perfilId }).eq("id", id).select("id").single()
+  if (error?.code === "PGRST204" || error?.code === "42703") throw new Error("Falta correr 007_caja_cerrada.sql en Supabase")
+  if (error) throw error
+}
+
 /** Guarda la lista de precios de una sola vez (todo o nada). */
 export async function guardarPaquetes(lugarId: string, cambios: PaquetePrecio[]) {
   if (cambios.length === 0) return

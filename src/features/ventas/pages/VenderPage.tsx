@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { Banknote, CalendarX2, Minus, Plus, Smartphone, ArrowLeftRight } from "lucide-react"
+import { Banknote, CalendarX2, Minus, Plus, Smartphone, ArrowLeftRight, Loader2, Lock, RotateCcw } from "lucide-react"
 import { sileo } from "sileo"
 import { useSesionStore, useLugarActivo } from "@/features/auth/store/useSesionStore"
+import { cierreDeCaja } from "@/features/caja/cajaCerrada"
+import { useCierres } from "@/features/caja/hooks/useCaja"
 import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
 import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
 import { useLugares, usePaquetes } from "@/features/lugares/hooks/useLugares"
@@ -10,7 +12,7 @@ import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { useRecorridoPrimeraVez } from "@/shared/components/recorrido/useRecorridoPrimeraVez"
 import { BotonRecorrido, ExplicacionSuelta, Pagina, Vacio } from "@/shared/components/app/Panel"
-import { panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { botonPrimario, botonSecundario, panelClass, textoVerde } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
 import { Buscador } from "@/shared/components/app/Buscador"
@@ -57,6 +59,48 @@ function ElegirTurno({ turnos, onElegir, mostrarLugar }: { turnos: TurnoConEvent
   )
 }
 
+/** La plata ya se contó: vender más descuadraría el cierre. La vuelve a abrir quien administra. */
+function CajaCerrada({
+  turno,
+  esCajero,
+  revisando,
+  onRevisar,
+  onCambiar,
+}: {
+  turno: string
+  esCajero: boolean
+  revisando: boolean
+  onRevisar: () => void
+  onCambiar?: () => void
+}) {
+  return (
+    <Pagina className="max-w-xl gap-3">
+      <h1 className="titular line-clamp-2 break-words text-xl leading-snug text-foreground">{turno}</h1>
+      <Vacio
+        icono={<Lock className="size-6" />}
+        titulo="La caja de este turno ya se cerró"
+        texto={
+          esCajero
+            ? "Por eso ya no se puede vender aquí. Si falta vender, pedile al encargado que entre a Ventas y toque “Volver a abrir la caja”. Después tocá Revisar de nuevo."
+            : "Por eso ya no se puede vender aquí. Si falta vender, entrá a Ventas y tocá “Volver a abrir la caja”."
+        }
+      >
+        <div className="mt-2 grid w-full max-w-xs gap-2">
+          <button type="button" className={botonPrimario} onClick={onRevisar} disabled={revisando}>
+            {revisando ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />} Revisar de nuevo
+          </button>
+          {onCambiar && (
+            <button type="button" className={botonSecundario} onClick={onCambiar}>
+              <ArrowLeftRight className="size-4" /> Vender en otro turno
+            </button>
+          )}
+        </div>
+      </Vacio>
+      <EstadoSync />
+    </Pagina>
+  )
+}
+
 export default function VenderPage() {
   const perfil = useSesionStore((s) => s.perfil)!
   const lugarActivo = useLugarActivo()
@@ -74,6 +118,9 @@ export default function VenderPage() {
     return turnos.find((t) => t.id === turnoGuardado) ?? null
   }, [turnos, turnoGuardado])
 
+  const { data: cierres = [], refetch: revisarCierre, isFetching: revisandoCierre } = useCierres(turno ? [turno.id] : [], 60_000)
+  const cajaCerrada = !!turno && !!cierreDeCaja(cierres, turno.id, perfil.id)
+
   const { data: lugares = [] } = useLugares()
   const { data: paquetesTodos = [] } = usePaquetes(turno?.lugar_id ?? null, !!turno)
   const lugar = lugares.find((l) => l.id === turno?.lugar_id) ?? null
@@ -85,7 +132,7 @@ export default function VenderPage() {
   const { totales, ventas } = useVentasTurno(turno?.id ?? null)
   const ultima = ventas.find((v) => !v.anulada) ?? null
   const [corrigiendo, setCorrigiendo] = useState<VentaVista | null>(null)
-  useRecorridoPrimeraVez("/app/vender", !!turno && !!lugar && !cambiando)
+  useRecorridoPrimeraVez("/app/vender", !!turno && !!lugar && !cambiando && !cajaCerrada)
   const [cantidad, setCantidad] = useState(1)
   const [registrando, setRegistrando] = useState(false)
 
@@ -123,6 +170,18 @@ export default function VenderPage() {
           elegirTurno(claveTurno, id)
           setCambiando(false)
         }}
+      />
+    )
+  }
+
+  if (cajaCerrada) {
+    return (
+      <CajaCerrada
+        turno={nombreTurno(turno)}
+        esCajero={perfil.rol === "cajero"}
+        revisando={revisandoCierre}
+        onRevisar={() => void revisarCierre()}
+        onCambiar={turnos.length > 1 ? () => setCambiando(true) : undefined}
       />
     )
   }

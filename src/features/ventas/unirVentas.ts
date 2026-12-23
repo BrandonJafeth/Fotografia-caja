@@ -21,6 +21,8 @@ export interface VentaVista {
   motivo_anulacion: string | null
   estado: EstadoVenta
   error?: string
+  /** quién la vendió */
+  cajero_id: string | null
   /** true si tiene una corrección esperando subir (no se puede volver a corregir aún) */
   corrigiendo?: boolean
 }
@@ -49,10 +51,11 @@ function deOp(op: OpVenta, estado: EstadoVenta): VentaVista {
     motivo_anulacion: null,
     estado,
     error: op.error,
+    cajero_id: op.usuario_id,
   }
 }
 
-function deCorreccion(op: OpCorreccion): VentaVista {
+function deCorreccion(op: OpCorreccion, vendedor: string | null): VentaVista {
   return {
     id: op.datos.p_nueva,
     turno_id: op.extra.turno_id,
@@ -64,6 +67,7 @@ function deCorreccion(op: OpCorreccion): VentaVista {
     anulada: false,
     motivo_anulacion: null,
     estado: "pendiente",
+    cajero_id: vendedor,
   }
 }
 
@@ -84,10 +88,16 @@ export function unirVentas(
   const deVenta = (o: OpVenta) => ({ turno_id: o.datos.turno_id, vendida_en: o.datos.vendida_en, usuario_id: o.usuario_id })
   const deCorr = (o: OpCorreccion) => ({ turno_id: o.extra.turno_id, vendida_en: o.extra.vendida_en, usuario_id: o.usuario_id })
 
+  // Corregir no cambia de quién es la venta (el servidor también la deja a nombre de quien la hizo)
+  const vendedorDe = (o: OpCorreccion) =>
+    servidor.find((v) => v.id === o.datos.p_venta)?.cajero_id ??
+    [...pendientes, ...errores].find((p) => p.datos.id === o.datos.p_venta)?.usuario_id ??
+    null
+
   const locales = [
     ...pendientes.filter((o) => filtro(deVenta(o))).map((o) => deOp(o, "pendiente")),
     ...errores.filter((o) => filtro(deVenta(o))).map((o) => deOp(o, "error")),
-    ...correcciones.filter((o) => o.datos.p_cantidad > 0 && filtro(deCorr(o))).map(deCorreccion),
+    ...correcciones.filter((o) => o.datos.p_cantidad > 0 && filtro(deCorr(o))).map((o) => deCorreccion(o, vendedorDe(o))),
   ].filter((v) => !ids.has(v.id))
 
   const remotas: VentaVista[] = servidor.map((v) => ({ ...v, estado: "subida" }))
@@ -115,6 +125,13 @@ export function calcularTotales(ventas: VentaVista[]): Totales {
     if (v.estado === "pendiente") t.pendientes++
   }
   return t
+}
+
+/** Totales de cada persona que vendió, de más a menos. */
+export function porVendedor(ventas: VentaVista[]): (Totales & { cajero_id: string | null })[] {
+  const m = new Map<string | null, VentaVista[]>()
+  for (const v of ventas) if (!v.anulada) m.set(v.cajero_id, [...(m.get(v.cajero_id) ?? []), v])
+  return [...m].map(([cajero_id, suyas]) => ({ cajero_id, ...calcularTotales(suyas) })).sort((a, b) => b.total - a.total)
 }
 
 /**

@@ -117,7 +117,7 @@ export default function PanelGlobalPage() {
   const lugar = lugares.find((l) => l.id === lugarId) ?? null
   const turnosAca = lugarId ? turnos.filter((t) => t.lugar_id === lugarId) : turnos
   const olvidados = turnosAca.filter((t) => ahora - new Date(t.abierto_en).getTime() > HORAS_TURNO_OLVIDADO * 3_600_000)
-  const sinEncargado = activos.filter((l) => !encargados.has(l.id) && (!lugarId || l.id === lugarId))
+  const sinEncargado = activos.filter((l) => !encargados.has(l.id) && !l.atendido_por && (!lugarId || l.id === lugarId))
   // Solo donde hay trabajo: evento abierto o ventas de hoy. Los demás se abren aparte para no llenar la pantalla
   const conTrabajo = [...conEvento, ...activos.filter((l) => hoy.has(l.id) && !conEvento.includes(l))]
   const otros = activos.filter((l) => !conTrabajo.includes(l))

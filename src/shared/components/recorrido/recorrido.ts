@@ -72,7 +72,7 @@ const PASOS: Record<string, Paso[]> = {
   "/app/mis-ventas": [
     EXPLICACION,
     { en: "totales", titulo: "Lo de hoy", texto: "Cuántas ventas y fotos llevás, y lo cobrado por SINPE (esa plata ya está en la cuenta).", lado: "bottom" },
-    { en: "cerrar-caja", titulo: "Cerrar tu caja", texto: "Al terminar, contá el efectivo y escribilo. La app te dice si cuadra; si no, explicás qué pasó.", lado: "top" },
+    { en: "cerrar-caja", titulo: "Cerrar la caja", texto: "Lo hace una sola persona: la que tiene la plata. Cuenta todo el efectivo del turno y la app dice si cuadra. Cerrala de última: después ya nadie vende en ese turno.", lado: "top" },
     { en: "lista-ventas", titulo: "Cada venta", texto: "Si una está mal, tocá Corregir. Nada se borra: la vieja queda anulada con el motivo.", lado: "top" },
     PENDIENTES,
   ],
@@ -80,7 +80,9 @@ const PASOS: Record<string, Paso[]> = {
     EXPLICACION,
     TURNO,
     { en: "totales", titulo: "Totales del turno", texto: "Ventas, fotos y plata del turno elegido. Las anuladas no cuentan.", lado: "bottom" },
-    { en: "cierres-caja", titulo: "Cierres de caja", texto: "Cuánto efectivo entregó cada cajero y si cuadró. Si se equivocó al escribir, “Que vuelva a contar”.", lado: "top" },
+    { en: "cerrar-caja", titulo: "Cerrar la caja", texto: "Si vos tenés la plata, contá todo el efectivo del turno y cerrala aquí. Se hace una vez por turno.", lado: "top" },
+    { en: "cierres-caja", titulo: "Cierre de caja", texto: "Quién cerró, cuánto efectivo entregó y si cuadró. Si falta vender o contó mal: “Volver a abrir la caja”.", lado: "top" },
+    { en: "quien-vendio", titulo: "Quién vendió", texto: "Cuánto vendió cada persona en este turno.", lado: "top" },
     { en: "lista-ventas", titulo: "Corregir o anular", texto: "Corregir cambia fotos o forma de pago. Anular pide un motivo. El super admin puede corregir otra vez una ya corregida.", lado: "top" },
     LUGAR,
   ],
@@ -120,7 +122,7 @@ const PASOS: Record<string, Paso[]> = {
   ],
   "/app/encargados": [
     EXPLICACION,
-    { en: "encargado-lugar", titulo: "Encargados por lugar", texto: "Cada lugar con sus encargados. Agregá uno o desactivá al que ya no trabaje.", lado: "bottom" },
+    { en: "encargado-lugar", titulo: "Encargados por lugar", texto: "Cada lugar con sus encargados. Agregá uno, desactivá al que ya no trabaje, o tocá “Lo atiendo yo” si te toca a vos.", lado: "bottom" },
   ],
   "/app/lugares": [
     EXPLICACION,

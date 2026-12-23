@@ -26,8 +26,11 @@ export type Database = {
           costo_hoja: number
           activo: boolean
           creado_en: string
+          /** super admin que lo atiende como encargado (SQL 007) */
+          atendido_por: string | null
         }
         Insert: {
+          atendido_por?: string | null
           id?: string
           nombre: string
           precio_foto?: number
@@ -38,6 +41,7 @@ export type Database = {
           creado_en?: string
         }
         Update: {
+          atendido_por?: string | null
           id?: string
           nombre?: string
           precio_foto?: number
@@ -314,6 +318,8 @@ export type Database = {
           diferencia: number
           nota: string | null
           creado_en: string
+          /** true = caja de todo el turno (SQL 007); false = cierre viejo, solo de esa persona */
+          turno_completo: boolean
         }
         Insert: never
         Update: never

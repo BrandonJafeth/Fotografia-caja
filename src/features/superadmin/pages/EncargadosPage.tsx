@@ -1,9 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { ChevronRight, Loader2, MapPin, UserCheck, UserPlus, UserX, X } from "lucide-react"
 import { sileo } from "sileo"
-import { useLugares } from "@/features/lugares/hooks/useLugares"
-import { useCambiarActivo, useCrearAcceso, useEncargados } from "@/features/accesos/hooks/useAccesos"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { useAtenderLugar, useLugares } from "@/features/lugares/hooks/useLugares"
+import { useCambiarActivo, useCrearAcceso, useEncargados, useNombres } from "@/features/accesos/hooks/useAccesos"
 import { EditarAcceso } from "@/features/accesos/components/EditarAcceso"
 import { ResultadoAcceso } from "@/features/accesos/components/ResultadoAcceso"
 import type { AccesoCreado } from "@/features/accesos/services/accesos.service"
@@ -64,6 +65,11 @@ export default function EncargadosPage() {
   const { data: lugares = [], isLoading } = useLugares()
   const { data: perfiles = [] } = useEncargados()
   const cambiar = useCambiarActivo()
+  const atender = useAtenderLugar()
+  const miId = useSesionStore((s) => s.perfil?.id ?? null)
+  const setLugar = useSesionStore((s) => s.setLugarSeleccionado)
+  const navigate = useNavigate()
+  const nombre = useNombres(lugares.map((l) => l.atendido_por))
   const [creandoEn, setCreandoEn] = useState<string | null>(null)
   const [creado, setCreado] = useState<AccesoCreado | null>(null)
   const [aCambiar, setACambiar] = useState<Perfil | null>(null)
@@ -83,18 +89,27 @@ export default function EncargadosPage() {
   const [params] = useSearchParams()
   const [soloSin, setSoloSin] = useState(() => params.get("ver") === "sin")
   const [busqueda, setBusqueda] = useState("")
-  const faltaEncargado = (l: Lugar) => l.activo && !porLugar.get(l.id)?.some((p) => p.activo)
+  const faltaEncargado = (l: Lugar) => l.activo && !l.atendido_por && !porLugar.get(l.id)?.some((p) => p.activo)
   const sin = lugares.filter(faltaEncargado).length
   const filtrados = ordenados.filter(
     (l) => (!soloSin || faltaEncargado(l) || l.id === creandoEn) && coincide(busqueda, l.nombre, ...(porLugar.get(l.id) ?? []).map((p) => p.nombre)),
   )
   const lista = useDeAPoco(filtrados, `${soloSin}|${busqueda}`, 20)
 
+  const cambiarAtender = async (l: Lugar, perfilId: string | null) => {
+    try {
+      await atender.mutateAsync({ id: l.id, perfilId })
+      sileo.success({ title: perfilId ? "Listo, lo atendés vos" : "Listo, ya no", duration: 1800 })
+    } catch (e) {
+      sileo.error({ title: "No se pudo cambiar", description: mensajeError(e) })
+    }
+  }
+
   return (
     <Pagina>
       <PageHeader
         titulo="Encargados"
-        ayuda="El encargado maneja un lugar por vos: abre eventos y turnos, vende, corrige ventas y da acceso al personal de ese lugar. Puede haber uno o más por lugar."
+        ayuda="El encargado maneja un lugar por vos: abre eventos y turnos, vende, corrige ventas y da acceso al personal de ese lugar. Puede haber uno o más por lugar. Si no hay nadie y te toca a vos, tocá “Lo atiendo yo”."
       />
 
       {creado && <ResultadoAcceso acceso={creado} onCerrar={() => setCreado(null)} />}
@@ -122,11 +137,11 @@ export default function EncargadosPage() {
           const activos = encs.filter((p) => p.activo)
           return (
             <section key={l.id} aria-label={l.nombre} data-tour="encargado-lugar" className={cn(panelClass, "p-4", !l.activo && "apagado")}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-min flex-1">
                   <h2 className="titular break-words text-xl leading-snug text-foreground">{l.nombre}</h2>
-                  <p className={cn("text-xs", activos.length ? "text-muted-foreground" : "text-aviso")}>
-                    {!l.activo ? "Lugar inactivo" : activos.length === 0 ? "Sin encargado activo" : `${activos.length} ${activos.length === 1 ? "encargado" : "encargados"}`}
+                  <p className={cn("text-xs", activos.length || l.atendido_por ? "text-muted-foreground" : "text-aviso")}>
+                    {!l.activo ? "Lugar inactivo" : activos.length === 0 ? (l.atendido_por ? "Sin otro encargado" : "Sin encargado activo") : `${activos.length} ${activos.length === 1 ? "encargado" : "encargados"}`}
                   </p>
                 </div>
                 {l.activo && creandoEn !== l.id && (
@@ -136,12 +151,45 @@ export default function EncargadosPage() {
                       setCreado(null)
                       setCreandoEn(l.id)
                     }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-acento transition hover:border-primary/60"
+                    className="ml-auto flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-acento transition hover:border-primary/60"
                   >
                     <UserPlus className="size-4" /> Agregar
                   </button>
                 )}
               </div>
+
+              {l.activo && l.atendido_por && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                  <p className="min-w-0 break-words font-medium text-foreground">
+                    {l.atendido_por === miId ? "Lo atendés vos" : `Lo atiende ${nombre(l.atendido_por)}`}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={atender.isPending}
+                    onClick={() => cambiarAtender(l, null)}
+                    className="min-h-11 rounded-xl px-2.5 text-sm font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              )}
+              {l.activo && l.atendido_por === miId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLugar(l.id)
+                    navigate("/app/panel")
+                  }}
+                  className={cn(botonPrimario, "mt-2 w-full")}
+                >
+                  Ir a atenderlo <ChevronRight className="size-4" />
+                </button>
+              )}
+              {l.activo && !l.atendido_por && creandoEn !== l.id && (
+                <button type="button" disabled={atender.isPending} onClick={() => cambiarAtender(l, miId)} className={cn(botonSecundario, "mt-3 w-full")}>
+                  <UserCheck className="size-4" /> Lo atiendo yo
+                </button>
+              )}
 
               {encs.length > 0 && (
                 <ul className="mt-3 divide-y divide-border border-t border-border">
@@ -162,7 +210,7 @@ export default function EncargadosPage() {
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-acento">
-                          Ajustar <ChevronRight className="size-4" />
+                          <span className="max-sm:sr-only">Ajustar</span> <ChevronRight className="size-4" />
                         </span>
                       </button>
                       <button

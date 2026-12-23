@@ -13,7 +13,7 @@ import { CamposCierre } from "./CamposCierre"
 export function CerrarEvento({ evento, abierto, onCerrar }: { evento: EventoConTurnos; abierto: boolean; onCerrar: () => void }) {
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto rounded-3xl">{abierto && <Formulario evento={evento} onCerrar={onCerrar} />}</DialogContent>
+      <DialogContent>{abierto && <Formulario evento={evento} onCerrar={onCerrar} />}</DialogContent>
     </Dialog>
   )
 }

@@ -17,6 +17,7 @@ import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 import { useNetwork } from "@/shared/hooks/useNetwork"
 import { CerrarCaja } from "@/features/caja/components/CerrarCaja"
 import { useCierres } from "@/features/caja/hooks/useCaja"
+import { cierreDeCaja, porSubirPorTurno } from "@/features/caja/cajaCerrada"
 
 export default function MisVentasPage() {
   const perfilId = useSesionStore((s) => s.perfil?.id ?? null)
@@ -29,26 +30,24 @@ export default function MisVentasPage() {
   const { isOnline } = useNetwork()
 
   // Turnos en los que vendió hoy: cada uno se cierra con su propio conteo de efectivo
-  const turnosHoy = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const v of ventas) if (!v.anulada) m.set(v.turno_id, (m.get(v.turno_id) ?? 0) + (v.estado === "subida" ? 0 : 1))
-    return m
-  }, [ventas])
+  const turnosHoy = useMemo(() => porSubirPorTurno(ventas), [ventas])
   const idsTurnos = useMemo(() => [...turnosHoy.keys()], [turnosHoy])
   const { data: cierres = [] } = useCierres(idsTurnos)
   const nombreTurno = (id: string) => {
     const t = abiertos?.find((x) => x.id === id)
     return t ? `${t.eventos?.nombre ?? "Evento"} · ${t.nombre}` : "Turno ya cerrado"
   }
-  // Ya subida: el cajero la corrige mientras el turno siga abierto (después, el encargado)
+  // Ya subida: el cajero la corrige mientras el turno siga abierto y no se haya cerrado la caja (después, el encargado)
   const puede = (v: VentaVista) =>
-    sePuedeCorregir(v) && (v.estado !== "subida" || !turnosCargados || !!abiertos?.some((t) => t.id === v.turno_id))
+    sePuedeCorregir(v) &&
+    !cierreDeCaja(cierres, v.turno_id, perfilId) &&
+    (v.estado !== "subida" || !turnosCargados || !!abiertos?.some((t) => t.id === v.turno_id))
 
   return (
     <Pagina>
       <PageHeader
         titulo="Mis ventas"
-        ayuda="Tus ventas de hoy. Si te equivocaste, tocá Corregir. Al terminar el turno, contá el efectivo que tenés y cerrá tu caja: la app te dice si cuadra."
+        ayuda="Tus ventas de hoy. Si te equivocaste, tocá Corregir. Al terminar el turno, quien tiene la plata cuenta el efectivo y cierra la caja: la app dice si cuadra. Después de cerrarla ya no se vende en ese turno."
       />
       {/* Cierre a ciegas: el cajero no ve cuánto efectivo debería tener; lo cuenta al final */}
       <div data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -64,7 +63,7 @@ export default function MisVentasPage() {
           key={id}
           turnoId={id}
           nombreTurno={nombreTurno(id)}
-          cierre={cierres.find((c) => c.turno_id === id)}
+          cierre={cierreDeCaja(cierres, id, perfilId)}
           porSubir={turnosHoy.get(id) ?? 0}
           sinSenal={!isOnline}
         />

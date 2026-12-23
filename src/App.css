@@ -199,6 +199,12 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Los íconos no se aplastan cuando el texto del botón es largo */
+button > svg,
+a > svg {
+  flex-shrink: 0;
+}
+
 html,
 body {
   overscroll-behavior-y: none;
@@ -233,8 +239,12 @@ body {
 .btn-primario:active {
   transform: scale(0.98);
 }
+/* Apagado pero legible: se tiene que poder leer qué falta hacer */
 .btn-primario:disabled {
-  opacity: 0.4;
+  opacity: 1;
+  color: var(--muted-foreground);
+  background: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
   cursor: not-allowed;
   transform: none;
 }

@@ -202,7 +202,7 @@ function NuevoEvento({ lugarInicial, onListo }: { lugarInicial: string | null; o
 function MoverEvento({ evento, abierto, onCerrar }: { evento: EventoConTurnos; abierto: boolean; onCerrar: () => void }) {
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto rounded-3xl">{abierto && <FormMover evento={evento} onCerrar={onCerrar} />}</DialogContent>
+      <DialogContent>{abierto && <FormMover evento={evento} onCerrar={onCerrar} />}</DialogContent>
     </Dialog>
   )
 }

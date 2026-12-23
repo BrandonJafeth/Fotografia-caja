@@ -61,7 +61,7 @@ export function ElegirLista({
 
   return (
     <div data-tour={tour} className={className}>
-      {etiqueta && <p className="mb-1.5 text-sm font-medium text-foreground/80">{etiqueta}</p>}
+      {etiqueta && <p className="mb-1.5 text-sm font-medium text-muted-foreground">{etiqueta}</p>}
       {opciones.length > MUCHAS && <Buscador className="mb-2" valor={busqueda} onCambio={setBusqueda} etiqueta={`Buscar entre ${opciones.length} ${que}`} />}
       <div role="radiogroup" aria-label={etiqueta ?? `Elegir entre ${que}`} className="grid gap-2 sm:grid-cols-2">
         {mostradas.map((o) => {

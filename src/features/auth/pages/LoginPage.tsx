@@ -14,7 +14,7 @@ const LARGO_PIN = 6
 const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "borrar"] as const
 
 const campo =
-  "h-14 w-full rounded-xl border border-input bg-card px-4 text-lg text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/25"
+  "h-14 w-full rounded-xl border border-input bg-card px-4 text-lg text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
 
 export default function LoginPage() {
   const navigate = useNavigate()

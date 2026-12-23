@@ -1,5 +1,7 @@
+import { useCallback } from "react"
+import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { actualizarAcceso, cambiarActivo, crearAcceso, listarEncargados, listarPerfiles, nuevoPin, type CambioAcceso } from "../services/accesos.service"
+import { actualizarAcceso, cambiarActivo, crearAcceso, listarEncargados, listarNombres, listarPerfiles, nuevoPin, type CambioAcceso } from "../services/accesos.service"
 
 export const accesoKeys = {
   all: ["perfiles"] as const,
@@ -8,6 +10,24 @@ export const accesoKeys = {
 
 export function usePerfiles(lugarId: string | null) {
   return useQuery({ queryKey: accesoKeys.list(lugarId), queryFn: () => listarPerfiles(lugarId) })
+}
+
+/** De id a nombre, para mostrar quién vendió. La base no deja al encargado ver al super admin: sale "Otra persona". */
+export function useNombres(ids: (string | null)[]) {
+  const yo = useSesionStore((s) => s.perfil)
+  const buscar = [...new Set(ids)].filter((id): id is string => !!id && id !== yo?.id).sort()
+  const { data } = useQuery({
+    queryKey: [...accesoKeys.all, "nombres", buscar.join(",")],
+    queryFn: () => listarNombres(buscar),
+    enabled: buscar.length > 0,
+  })
+  return useCallback(
+    (id: string | null) => {
+      if (id && id === yo?.id) return `${yo.nombre} (vos)`
+      return data?.find((p) => p.id === id)?.nombre ?? "Otra persona"
+    },
+    [data, yo],
+  )
 }
 
 export function useEncargados() {

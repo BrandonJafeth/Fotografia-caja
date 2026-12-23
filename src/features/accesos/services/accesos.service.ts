@@ -48,6 +48,13 @@ export function listarEncargados(): Promise<Perfil[]> {
   )
 }
 
+/** Nombres de quienes vendieron o cerraron caja (también super admins, que no salen en Accesos). */
+export async function listarNombres(ids: string[]): Promise<Pick<Perfil, "id" | "nombre">[]> {
+  const { data, error } = await supabase.from("perfiles").select("id, nombre").in("id", ids)
+  if (error) throw error
+  return data
+}
+
 export async function cambiarActivo(id: string, activo: boolean) {
   const { data, error } = await supabase.from("perfiles").update({ activo }).eq("id", id).select("id")
   if (error) throw error

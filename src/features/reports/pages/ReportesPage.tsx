@@ -205,7 +205,7 @@ export default function ReportesPage() {
       </div>
 
       {filas.length > 0 && (
-        <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => {
+        <button type="button" className="min-h-11 text-sm text-muted-foreground underline underline-offset-4" onClick={() => {
           void navigator.clipboard?.writeText(textoReporte(`Reporte ${nombreLugar}`, periodo, filas)).then(() => sileo.success({ title: "Copiado", duration: 1200 }))
         }}>
           Copiar texto del reporte

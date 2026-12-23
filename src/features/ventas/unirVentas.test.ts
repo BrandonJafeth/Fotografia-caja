@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { OpCorreccion, OpVenta } from "@/shared/offline/outbox"
-import { calcularTotales, corregibleDeAnulada, fueCorregida, MOTIVO_CORRECCION_LOCAL, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
+import { calcularTotales, corregibleDeAnulada, fueCorregida, MOTIVO_CORRECCION_LOCAL, porVendedor, sePuedeCorregir, unirVentas, type VentaServidor } from "./unirVentas"
 
 const servidor: VentaServidor = {
   id: "v1",
@@ -14,6 +14,18 @@ const servidor: VentaServidor = {
   motivo_anulacion: null,
   cajero_id: "u1",
 }
+
+describe("quién vendió", () => {
+  it("suma por persona y no cuenta las anuladas", () => {
+    const vs = unirVentas([servidor, { ...servidor, id: "v3", cajero_id: "u2", total: 9000 }, { ...servidor, id: "v4", anulada: true }], [pendiente], [], () => true)
+    expect(porVendedor(vs).map((f) => [f.cajero_id, f.ventas, f.total])).toEqual([["u1", 2, 10000], ["u2", 1, 9000]])
+  })
+
+  it("una corrección hecha por otro sigue siendo de quien vendió", () => {
+    const vs = unirVentas([servidor], [], [], () => true, [{ ...correccion(1, 3000), usuario_id: "jefe" }])
+    expect(vs.find((v) => v.id === "v1b")?.cajero_id).toBe("u1")
+  })
+})
 
 const pendiente: OpVenta = {
   tipo: "venta",

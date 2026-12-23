@@ -121,7 +121,7 @@ export default function AyudaPage() {
         </p>
         <Pasos>
           <li>
-            <b className="font-semibold text-foreground">Encargados</b>: los creás vos en <i>Encargados</i>. No vencen.
+            <b className="font-semibold text-foreground">Encargados</b>: los creás vos en <i>Encargados</i>. No vencen. Si te toca a vos, ahí mismo tocá “Lo atiendo yo”.
           </li>
           <li>
             <b className="font-semibold text-foreground">Cajeros e impresores</b>: los crea el encargado (o vos) en <i>Accesos</i>. Vencen solos, 16 horas

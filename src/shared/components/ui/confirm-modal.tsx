@@ -34,8 +34,8 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[400px] rounded-2xl border border-border bg-popover p-6 shadow-2xl">
-                <DialogHeader className="flex flex-col items-center gap-4 text-center">
+            <DialogContent className="sm:max-w-[400px] border-border bg-popover shadow-2xl">
+                <DialogHeader className="flex flex-col items-center gap-4 px-6 text-center">
                     <div className={`flex size-14 items-center justify-center rounded-full ring-1 ${variant === 'destructive' ? 'bg-destructive/10 text-destructive ring-destructive/40' : 'bg-primary/10 text-acento ring-primary/40'}`}>
                         <AlertTriangle className="size-7" />
                     </div>
@@ -49,13 +49,13 @@ export function ConfirmModal({
                     </div>
                 </DialogHeader>
 
-                <DialogFooter className="flex flex-row gap-3 sm:justify-center mt-4">
+                <DialogFooter className="mt-2 grid grid-cols-2 gap-3 sm:grid">
                     <Button
                         type="button"
                         variant={variant === "destructive" ? "destructive" : "default"}
                         onClick={onConfirm}
                         disabled={isLoading}
-                        className={`flex-1 rounded-xl h-11 font-semibold transition-all ${
+                        className={`h-auto min-h-12 whitespace-normal rounded-xl px-3 py-2 font-semibold transition-all ${
                             variant !== "destructive"
                                 ? "btn-primario"
                                 : "bg-destructive text-primary-foreground hover:brightness-110"
@@ -68,7 +68,7 @@ export function ConfirmModal({
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={isLoading}
-                        className="flex-1 rounded-xl h-11 text-muted-foreground hover:bg-accent hover:text-foreground font-medium transition-all"
+                        className="h-auto min-h-12 whitespace-normal rounded-xl px-3 py-2 text-muted-foreground hover:bg-accent hover:text-foreground font-medium transition-all"
                     >
                         {cancelText}
                     </Button>

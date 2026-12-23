@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   actualizarLugar,
+  atenderLugar,
   crearLugar,
   guardarPaquetes,
   listarLugares,
@@ -25,6 +26,14 @@ export function usePaquetes(lugarId: string | null, enabled = true) {
     queryKey: lugarKeys.paquetes(lugarId),
     queryFn: () => listarPaquetes(lugarId),
     enabled,
+  })
+}
+
+export function useAtenderLugar() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; perfilId: string | null }) => atenderLugar(v.id, v.perfilId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: lugarKeys.all }),
   })
 }
 
