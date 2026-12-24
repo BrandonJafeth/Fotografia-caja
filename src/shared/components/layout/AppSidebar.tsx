@@ -1,5 +1,5 @@
 import { ALargeSmall, MoonStar, SunMedium, X } from "lucide-react"
-import { Link, useLocation } from "react-router-dom"
+import { Link } from "react-router-dom"
 import {
   Sidebar,
   SidebarContent,
@@ -10,30 +10,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/shared/components/ui/sidebar"
-import { useLugares } from "@/features/lugares/hooks/useLugares"
-import { useTheme } from "@/shared/components/theme-provider"
 import { Button } from "@/shared/components/ui/button"
-import { menuDe, SECCIONES } from "@/app/router/permisos"
+import { SECCIONES } from "@/app/router/permisos"
 import { useLetraGrande } from "@/shared/hooks/useLetra"
-import { useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { EMPRESA } from "@/shared/constants/marca"
 import { ICONOS } from "./menu"
+import { useEsActiva, useModoOscuro, useSeccionesMenu } from "./useMenu"
 
 export function AppSidebar() {
-  const { theme, setTheme } = useTheme()
+  const { oscuro, cambiar } = useModoOscuro()
   const { setOpenMobile } = useSidebar()
   const [letraGrande, setLetraGrande] = useLetraGrande()
-  const { pathname } = useLocation()
-  const rol = useRolMenu()
-  const miId = useSesionStore((s) => s.perfil?.id)
-  const conLugarElegido = useSesionStore((s) => s.lugarSeleccionado !== null)
-  // Si es el encargado de algún lugar, Vender y Corte quedan siempre a la mano
-  const { data: lugares = [] } = useLugares(rol === "super_admin")
-  const atendiendo = conLugarElegido || lugares.some((l) => l.activo && !!l.atendido_por && l.atendido_por === miId)
-  const secciones = menuDe(rol, atendiendo)
-
-  const isDark =
-    theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme === "dark"
+  const esActiva = useEsActiva()
+  const secciones = useSeccionesMenu()
 
   return (
     <Sidebar>
@@ -61,7 +50,7 @@ export function AppSidebar() {
           {secciones.map((s) => {
             const { path, titulo } = SECCIONES[s]
             const Icono = ICONOS[s]
-            const active = pathname === path || pathname.startsWith(path + "/")
+            const active = esActiva(path)
             return (
               <SidebarMenuItem key={s}>
                 <SidebarMenuButton
@@ -99,10 +88,10 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               className="h-11 gap-3 rounded-lg text-[0.94rem] font-normal text-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
+              onClick={cambiar}
             >
-              {isDark ? <SunMedium className="size-5" /> : <MoonStar className="size-5" />}
-              <span>{isDark ? "Modo claro" : "Modo oscuro"}</span>
+              {oscuro ? <SunMedium className="size-5" /> : <MoonStar className="size-5" />}
+              <span>{oscuro ? "Modo claro" : "Modo oscuro"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -87,7 +87,7 @@ supabase/
 - Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
 - Plata: verde = ganancia, naranja = se gastó (papel + gastos, con −), rojo = pérdida, lo vendido sin color. Usar `CuentaCorta`/`resultado`/`fmtMenos`
   (`Cuenta.tsx` y `dinero.ts` en `shared/components/app`); nunca mostrar gastos sin el papel al lado de la ganancia, porque la resta no da.
-- Teléfono: `BarraInferior` (4 pantallas fijas por rol, `barraDe` en `permisos.ts`, + Más). Cajero e impresor no la tienen.
+- Teléfono: `BarraInferior` (4 pantallas fijas por rol, `barraDe` en `permisos.ts`, + Más = `MenuMas`, hoja desde abajo con lo que no está en la barra). Cajero e impresor no la tienen.
 - Menú: `enMenu` en `permisos.ts` deja corto el menú del super admin; lo demás se abre desde el Resumen.
   Recorrido guiado (driver.js, carga diferida) en `shared/components/recorrido`, pasos por `data-tour`.
 - `calcularPrecio()` debe dar lo mismo que `precio_fotos()` en SQL. Si cambia una, cambiar la otra y los tests.

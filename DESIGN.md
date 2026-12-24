@@ -37,7 +37,7 @@ Color solo para estados y para la plata: verde = ganancia, naranja = lo que se g
 - **Selección** (paquete, método de pago, rol): borde y aro interno `primary` + fondo `primary/12`. Sin bordes laterales gruesos.
 - **Barra de lugares**: una sola fila siempre. Hasta 1280 px, un botón con el lugar elegido que abre la hoja; desde ahí, además 3 lugares con evento abierto. Hoja: abiertos a la vista, los demás con buscador.
 - **`CuentaCorta`**: Vendido, Se gastó y Ganancia (o Pérdida), con las mismas palabras y orden en toda la app. Angosto, en renglones; ancho, en columnas.
-- **`BarraInferior`**: teléfono, encargado y super admin. 4 pantallas que no cambian de lugar + Más.
+- **`BarraInferior`**: teléfono, encargado y super admin. 4 pantallas que no cambian de lugar + Más (`MenuMas`: hoja que sube desde abajo, solo con lo que no está en la barra). Todo lo que se abre sale del lado del botón que lo abre.
 - **`Buscador`**: en toda lista de más de 8 opciones. Nombres de lugar largos bajan de renglón, no se cortan.
 - **`.filete`**: línea que se desvanece en los extremos (separador del login).
 - Paneles: `rounded-2xl border bg-card`, sin vidrio ni desenfoque.
