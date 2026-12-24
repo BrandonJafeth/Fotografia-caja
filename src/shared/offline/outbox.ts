@@ -21,8 +21,9 @@ interface OpBase {
 
 export interface OpVenta extends OpBase {
   tipo: "venta"
-  datos: { id: string; turno_id: string; cantidad: number; metodo: MetodoPago; vendida_en: string }
-  /** solo para mostrar en pantalla mientras no se sube (el servidor recalcula total) */
+  /** cobrado: lo que mostró el teléfono; el servidor lo respeta solo si fue un precio real del lugar (SQL 009) */
+  datos: { id: string; turno_id: string; cantidad: number; metodo: MetodoPago; vendida_en: string; cobrado?: number }
+  /** para mostrar en pantalla mientras no se sube (el servidor decide el total) */
   extra: { lugar_id: string; total: number }
 }
 
@@ -50,7 +51,7 @@ export interface OpCorte extends OpBase {
  */
 export interface OpCorreccion extends OpBase {
   tipo: "correccion"
-  datos: { p_venta: string; p_nueva: string; p_cantidad: number; p_metodo: MetodoPago; p_motivo: string | null }
+  datos: { p_venta: string; p_nueva: string; p_cantidad: number; p_metodo: MetodoPago; p_motivo: string | null; p_cobrado?: number }
   /** para mostrar mientras no sube */
   extra: { lugar_id: string; turno_id: string; vendida_en: string; total: number; antes: { cantidad: number; total: number; metodo: MetodoPago } }
 }

@@ -46,6 +46,25 @@ export async function listarBitacora(turnoId: string, eventoId: string): Promise
   return data
 }
 
+/** Ventas que un teléfono no pudo subir y nadie ha resuelto (SQL 009). La base filtra por lugar. */
+export async function listarRechazadas() {
+  const { data, error } = await supabase
+    .from("ventas_rechazadas")
+    .select("id, turno_id, cajero_id, cantidad, total, metodo, vendida_en, motivo, turnos(nombre, lugar_id, eventos(nombre))")
+    .is("resuelta_en", null)
+    .order("creado_en", { ascending: false })
+    .limit(200)
+  if (error) throw error
+  return data
+}
+export type Rechazada = Awaited<ReturnType<typeof listarRechazadas>>[number]
+
+/** Aceptar la anota en su turno a nombre de quien la vendió. */
+export async function resolverRechazada(v: { id: string; aceptar: boolean }) {
+  const { error } = await supabase.rpc("resolver_rechazada", { p_id: v.id, p_aceptar: v.aceptar })
+  if (error) throw error
+}
+
 export async function anularVenta(id: string, motivo: string) {
   const { data, error } = await supabase
     .from("ventas")
@@ -58,7 +77,7 @@ export async function anularVenta(id: string, motivo: string) {
 
 /**
  * Registra la venta en la cola local (funciona sin señal) y dispara la subida.
- * El servidor recalcula total, lugar y cajero; `total` aquí es solo para mostrar.
+ * El servidor pone lugar y cajero, y el total: el precio vigente o `total` si fue un precio real reciente.
  */
 export async function registrarVenta(v: {
   turnoId: string
@@ -73,7 +92,7 @@ export async function registrarVenta(v: {
     tipo: "venta",
     id,
     usuario_id: v.usuarioId,
-    datos: { id, turno_id: v.turnoId, cantidad: v.cantidad, metodo: v.metodo, vendida_en: new Date().toISOString() },
+    datos: { id, turno_id: v.turnoId, cantidad: v.cantidad, metodo: v.metodo, vendida_en: new Date().toISOString(), cobrado: v.total },
     extra: { lugar_id: v.lugarId, total: v.total },
   })
   void sincronizarAhora()
@@ -83,7 +102,7 @@ export async function registrarVenta(v: {
 export interface CambioVenta {
   cantidad: number
   metodo: MetodoPago
-  /** solo para mostrar; el servidor recalcula */
+  /** lo que mostró el teléfono; el servidor lo respeta si fue un precio real del lugar */
   total: number
 }
 
@@ -109,6 +128,7 @@ export async function corregirVenta(v: {
       p_cantidad: v.cambio.cantidad,
       p_metodo: v.cambio.metodo,
       p_motivo: v.motivo,
+      ...(v.cambio.cantidad > 0 && { p_cobrado: v.cambio.total }),
     },
     extra: {
       lugar_id: v.venta.lugar_id,

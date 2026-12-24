@@ -259,6 +259,8 @@ export type Database = {
           anulada: boolean
           motivo_anulacion: string | null
           anulada_por: string | null
+          /** lo que dijo el teléfono que cobró (SQL 009) */
+          cobrado: number | null
         }
         Insert: {
           id: string
@@ -273,6 +275,7 @@ export type Database = {
           anulada?: boolean
           motivo_anulacion?: string | null
           anulada_por?: string | null
+          cobrado?: number | null
         }
         Update: {
           id?: string
@@ -287,6 +290,7 @@ export type Database = {
           anulada?: boolean
           motivo_anulacion?: string | null
           anulada_por?: string | null
+          cobrado?: number | null
         }
         Relationships: [
           {
@@ -324,6 +328,35 @@ export type Database = {
         Insert: never
         Update: never
         Relationships: []
+      }
+      /** SQL 009: ventas que la base no aceptó, por resolver */
+      ventas_rechazadas: {
+        Row: {
+          id: string
+          turno_id: string
+          cajero_id: string | null
+          reportada_por: string | null
+          cantidad: number
+          total: number
+          metodo: Database["public"]["Enums"]["metodo_pago"]
+          vendida_en: string
+          motivo: string | null
+          creado_en: string
+          resuelta_en: string | null
+          resuelta_por: string | null
+          aceptada: boolean | null
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "ventas_rechazadas_turno_id_fkey"
+            columns: ["turno_id"]
+            isOneToOne: false
+            referencedRelation: "turnos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       /** SQL 008: la escribe solo la base; la lee solo el super admin */
       bitacora: {
@@ -440,6 +473,23 @@ export type Database = {
         Args: { p_cierre: string }
         Returns: undefined
       }
+      reportar_rechazada: {
+        Args: {
+          p_id: string
+          p_turno: string
+          p_cajero: string
+          p_cantidad: number
+          p_metodo: Database["public"]["Enums"]["metodo_pago"]
+          p_total: number
+          p_vendida_en: string
+          p_motivo: string | null
+        }
+        Returns: boolean
+      }
+      resolver_rechazada: {
+        Args: { p_id: string; p_aceptar: boolean }
+        Returns: undefined
+      }
       corregir_venta: {
         Args: {
           p_venta: string
@@ -447,6 +497,7 @@ export type Database = {
           p_cantidad: number
           p_metodo: Database["public"]["Enums"]["metodo_pago"]
           p_motivo?: string | null
+          p_cobrado?: number | null
         }
         Returns: string | null
       }

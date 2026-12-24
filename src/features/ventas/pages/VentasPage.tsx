@@ -24,6 +24,7 @@ import { porSubirPorTurno } from "@/features/caja/cajaCerrada"
 import { useNombres } from "@/features/accesos/hooks/useAccesos"
 import { HistorialCambios } from "../components/HistorialCambios"
 import { ParaRevisar } from "../components/ParaRevisar"
+import { VentasRechazadas } from "../components/VentasRechazadas"
 import { VendidoPorPersona } from "../components/VendidoPorPersona"
 import { CierresTurno } from "@/features/caja/components/CierresTurno"
 
@@ -87,6 +88,7 @@ export default function VentasPage() {
       ) : (
         <>
           <SelectorTurno turnos={turnos} valor={turnoId} onCambio={setElegido} mostrarLugar={!lugarActivo} />
+          {turnoId && <VentasRechazadas turnoId={turnoId} />}
           <div data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <Dato titulo="Ventas" valor={totales.ventas} />
             <Dato titulo="Fotos" valor={totales.fotos} />

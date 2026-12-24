@@ -2,8 +2,10 @@ import { useState } from "react"
 import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react"
 import { sileo } from "sileo"
 import { outbox, useOutboxStore } from "@/shared/offline/outboxApp"
+import { esVentaRechazada } from "@/shared/offline/rechazadas"
 import { sincronizarAhora } from "@/shared/offline/sync"
 import type { Operacion } from "@/shared/offline/outbox"
+import { resolverRechazada } from "../services/ventas.service"
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { fmtCRC, fmtFechaHora } from "@/shared/lib/formato"
@@ -51,7 +53,7 @@ export function OperacionesConError() {
       <p className="mt-1 text-sm text-foreground">
         {administra
           ? "El servidor no las aceptó. Revisá el motivo; “Reintentar” las vuelve a mandar a tu nombre."
-          : "No se han anotado y no están en la cuenta. Avisale al encargado antes de cerrar la caja."}
+          : "No están en la cuenta. Avisale al encargado antes de cerrar la caja: con señal, las ve en Ventas y las anota."}
       </p>
       <ul className="mt-3 space-y-2">
         {errores.map((op) => (
@@ -74,7 +76,11 @@ export function OperacionesConError() {
         open={!!descartar}
         onOpenChange={(o) => !o && setDescartar(null)}
         onConfirm={async () => {
-          if (descartar) await outbox.descartarError(descartar.id)
+          if (descartar) {
+            // que tampoco quede preguntando en los otros teléfonos; sin señal igual se quita de este
+            if (esVentaRechazada(descartar)) await resolverRechazada({ id: descartar.id, aceptar: false }).catch(() => undefined)
+            await outbox.descartarError(descartar.id)
+          }
           setDescartar(null)
         }}
         title="¿Descartar esta operación?"

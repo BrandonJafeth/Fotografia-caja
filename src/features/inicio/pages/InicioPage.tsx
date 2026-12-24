@@ -7,6 +7,7 @@ import type { TurnoConEvento } from "@/features/eventos/services/eventos.service
 import { useVentasTurno } from "@/features/ventas/hooks/useVentas"
 import { useEstadoCorte } from "@/features/corte/hooks/useCorte"
 import { useReporte } from "@/features/reports/hooks/useReporte"
+import { VentasRechazadas } from "@/features/ventas/components/VentasRechazadas"
 import { OperacionesConError } from "@/features/ventas/components/OperacionesConError"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { CuentaCorta } from "@/shared/components/app/Cuenta"
@@ -98,6 +99,7 @@ export default function InicioPage() {
         ayuda="Acá ves los turnos abiertos de tu lugar y cuánto se ha vendido. Desde acá entrás a vender, a ver las ventas o a cerrar el turno con el corte de papel."
       />
       <OperacionesConError />
+      <VentasRechazadas />
 
       {isLoading && turnos.length === 0 ? (
         <div className={cn(panelClass, "h-36 animate-pulse")} />

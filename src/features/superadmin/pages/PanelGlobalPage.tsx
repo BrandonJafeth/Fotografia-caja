@@ -20,6 +20,7 @@ import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
 import { useLugaresConEvento } from "@/features/eventos/hooks/useLugaresConEvento"
 import { useEncargados } from "@/features/accesos/hooks/useAccesos"
+import { VentasRechazadas } from "@/features/ventas/components/VentasRechazadas"
 import { OperacionesConError } from "@/features/ventas/components/OperacionesConError"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { CuentaCorta } from "@/shared/components/app/Cuenta"
@@ -158,6 +159,7 @@ export default function PanelGlobalPage() {
         }
       />
       <OperacionesConError />
+      <VentasRechazadas lugarId={lugarId} />
 
       <section aria-label="Vendido hoy" data-tour="total-hoy" className={cn(panelClass, "px-4 py-3.5 text-base")}>
         <h2 className="titular text-lg text-foreground">{lugar ? `Vendido hoy en ${lugar.nombre}` : "Vendido hoy en todos los lugares"}</h2>

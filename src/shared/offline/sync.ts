@@ -2,6 +2,7 @@ import { supabase } from "@/shared/lib/supabase"
 import { queryClient } from "@/shared/lib/queryClient"
 import { clasificarError } from "./clasificarError"
 import { outbox, useOutboxStore } from "./outboxApp"
+import { esVentaRechazada, reportarRechazadas } from "./rechazadas"
 import type { Operacion, ResultadoEnvio, ResultadoSync } from "./outbox"
 
 export const MENSAJE_FALTA_SQL_CORREGIR =
@@ -11,9 +12,12 @@ export const MENSAJE_FALTA_SQL_CORREGIR =
 export async function enviarOperacion(op: Operacion): Promise<ResultadoEnvio> {
   switch (op.tipo) {
     case "venta": {
-      const { error, status } = await supabase
-        .from("ventas")
-        .upsert(op.datos, { onConflict: "id", ignoreDuplicates: true })
+      const subir = (datos: typeof op.datos) => supabase.from("ventas").upsert(datos, { onConflict: "id", ignoreDuplicates: true })
+      let { error, status } = await subir(op.datos)
+      if (error?.code === "PGRST204" && op.datos.cobrado !== undefined) {
+        // Base sin el SQL 009: se sube como antes
+        ;({ error, status } = await subir({ ...op.datos, cobrado: undefined }))
+      }
       return clasificarError(error, status)
     }
     case "gasto": {
@@ -23,8 +27,12 @@ export async function enviarOperacion(op: Operacion): Promise<ResultadoEnvio> {
       return clasificarError(error, status)
     }
     case "correccion": {
-      const { error, status } = await supabase.rpc("corregir_venta", op.datos)
-      if (error && (error.code === "PGRST202" || /could not find the function/i.test(error.message))) {
+      const sinFuncion = (e: typeof error) => !!e && (e.code === "PGRST202" || /could not find the function/i.test(e.message))
+      let { error, status } = await supabase.rpc("corregir_venta", op.datos)
+      if (sinFuncion(error) && op.datos.p_cobrado !== undefined) {
+        ;({ error, status } = await supabase.rpc("corregir_venta", { ...op.datos, p_cobrado: undefined }))
+      }
+      if (sinFuncion(error)) {
         return { ok: false, reintentable: false, mensaje: MENSAJE_FALTA_SQL_CORREGIR }
       }
       return clasificarError(error, status)
@@ -47,8 +55,9 @@ const CLAVES_A_REFRESCAR = [["ventas"], ["gastos"], ["corte"], ["turnos"], ["rep
  */
 export async function sincronizarAhora(): Promise<ResultadoSync | null> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return null
-  const { pendientes } = await outbox.obtener()
-  if (pendientes.length === 0) return { subidas: 0, conError: 0, pendientes: 0, detenidaPorRed: false }
+  const { pendientes, errores } = await outbox.obtener()
+  const rechazadas = errores.some(esVentaRechazada)
+  if (pendientes.length === 0 && !rechazadas) return { subidas: 0, conError: 0, pendientes: 0, detenidaPorRed: false }
 
   // getSession() renueva el token si venció; si falla por red no borra la sesión.
   const { data } = await supabase.auth.getSession()
@@ -58,7 +67,8 @@ export async function sincronizarAhora(): Promise<ResultadoSync | null> {
   useOutboxStore.setState({ sincronizando: true })
   try {
     const r = await outbox.sincronizar(enviarOperacion, usuarioId)
-    if (r.subidas > 0 || r.conError > 0) {
+    const quitadas = rechazadas || r.conError > 0 ? await reportarRechazadas().catch(() => 0) : 0
+    if (r.subidas > 0 || r.conError > 0 || quitadas > 0) {
       await Promise.all(CLAVES_A_REFRESCAR.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     }
     return r

@@ -47,7 +47,7 @@ supabase/
 
 ## Reglas importantes
 
-- **Base de datos**: no modificar el esquema sin preguntar. El servidor calcula `ventas.total`, `lugar_id` y `cajero_id`; el cliente manda solo `id, turno_id, cantidad, metodo, vendida_en`.
+- **Base de datos**: no modificar el esquema sin preguntar. El servidor calcula `ventas.total`, `lugar_id` y `cajero_id`; el cliente manda solo `id, turno_id, cantidad, metodo, vendida_en, cobrado`.
 - **Ventas, gastos y cortes siempre pasan por el outbox** (`shared/offline`). Nunca insertar ventas directo.
   Subida idempotente: `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`.
 - Ventas nunca se borran ni se editan en el sitio (ni en la cola): corregir/anular va por la cola como op `correccion`
@@ -62,6 +62,9 @@ supabase/
 - Señales de plata (`features/ventas/senales.ts`, `juntarAvisos` del Resumen): cambios que el cajero hizo a sus propias ventas, hojas que faltan,
   muchas malas o menos papel del que dejó el turno anterior. Solo encargado/super admin: el cajero y el impresor nunca las ven. "Descartar" una operación con error, tampoco.
   Bitácora solo-agregar (cajas reabiertas, gastos y papel cambiados) y lo anulado queda anulado: `supabase/migrations/008_bitacora_y_huecos.sql` (la corre el dueño a mano; sin ella no se muestra).
+- Precio cobrado sin señal: la venta manda `cobrado`; la base lo respeta solo si fue un precio real del lugar hace poco (`precios_anteriores`), si no usa el vigente.
+  Ventas rechazadas: el teléfono las reporta (`shared/offline/rechazadas.ts`) y encargado/super admin las resuelven en `VentasRechazadas` (Resumen, Inicio, Ventas); al resolverse
+  se quitan solas del otro teléfono. Requiere `supabase/migrations/009_precio_cobrado_y_rechazadas.sql` (la corre el dueño a mano). Si se vuelve a correr la 008, correr la 009 después.
 - Quién vendió: `useNombres` (nombre por id) y `porVendedor`. Super admin de encargado: `lugares.atendido_por` (007), botón "Lo atiendo yo" en Encargados.
 - Corte de papel a ciegas del impresor: no ve fotos vendidas, papel esperado ni diferencia (UI por `useRolMenu`, y `estado_corte` le devuelve NULL).
   Requiere `supabase/migrations/004_corte_ciego_impresor.sql` (la corre el dueño a mano).
