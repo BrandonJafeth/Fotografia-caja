@@ -11,7 +11,6 @@ import {
   MapPin,
   Printer,
   Tags,
-  TrendingUp,
   UserCog,
   Wallet,
   type LucideIcon,
@@ -23,6 +22,10 @@ import { useLugaresConEvento } from "@/features/eventos/hooks/useLugaresConEvent
 import { useEncargados } from "@/features/accesos/hooks/useAccesos"
 import { OperacionesConError } from "@/features/ventas/components/OperacionesConError"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { CuentaCorta } from "@/shared/components/app/Cuenta"
+import { useReporte } from "@/features/reports/hooks/useReporte"
+import { calcularPeriodo } from "@/features/reports/utils/periodo"
+import { resumir } from "@/features/reports/utils/textoReporte"
 import { Linea } from "@/shared/components/app/Linea"
 import { Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
 import { panelClass } from "@/shared/components/app/estilos"
@@ -47,7 +50,6 @@ const EVENTO: Tarea = ["/app/eventos?nuevo=1", "Crear un evento", "Primero el lu
 /** Lo que más se hace, dicho como tarea (sin tener que saber en qué menú está). */
 const TAREAS: Tarea[] = [
   EVENTO,
-  ["/app/reportes", "Ver cuánto se ganó", "De todos o de un solo lugar", TrendingUp],
   CORREGIR,
   GASTO,
   ACCESO,
@@ -103,6 +105,11 @@ export default function PanelGlobalPage() {
     return { total, fotos, ventas, efectivo, sinpe }
   }, [hoy, lugarId])
 
+  // Mismas fechas que abre Reportes: al tocar, ya está cargado y dice lo mismo
+  const [mes] = useState(() => calcularPeriodo("mes", 0))
+  const { data: filasMes } = useReporte(mes.desde, mes.hasta, lugarId)
+  const delMes = useMemo(() => filasMes && resumir(filasMes), [filasMes])
+
   const encargados = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const p of perfiles) {
@@ -143,7 +150,7 @@ export default function PanelGlobalPage() {
               botones de abajo. Para volver a ver todo, cambiá el lugar arriba a <b className="font-semibold">Todos</b>.
             </>
           ) : (
-            "Arriba está lo vendido hoy. Abajo, botones para lo que más se hace y tus lugares. Si algo quedó pendiente, sale un aviso."
+            "Arriba está lo vendido hoy y cómo va el mes: verde es lo que se ganó; naranja, lo que se gastó. Abajo, botones para lo que más se hace y tus lugares. Si algo quedó pendiente, sale un aviso."
           )
         }
       />
@@ -163,6 +170,18 @@ export default function PanelGlobalPage() {
           {totalHoy.fotos === 1 ? "1 foto" : `${totalHoy.fotos} fotos`} en {totalHoy.ventas === 1 ? "1 venta" : `${totalHoy.ventas} ventas`}
         </p>
       </section>
+
+      {delMes && (
+        <Link to="/app/reportes" data-tour="este-mes" className={cn(panelClass, "block px-4 py-3.5 transition hover:bg-accent")}>
+          <span className="flex items-center justify-between gap-3">
+            <span className="titular text-lg text-foreground">Este mes</span>
+            <span className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-acento">
+              Ver reporte <ChevronRight className="size-5" aria-hidden />
+            </span>
+          </span>
+          <CuentaCorta className="mt-2" ventas={delMes.ventas} gastado={delMes.costoPapel + delMes.gastos} ganancia={delMes.ganancia} />
+        </Link>
+      )}
 
       {(olvidados.length > 0 || sinEncargado.length > 0) && (
         <section aria-label="Para revisar" data-tour="revisar" className="rounded-2xl border border-aviso/40 bg-aviso/10 px-4 py-3">
@@ -231,9 +250,6 @@ export default function PanelGlobalPage() {
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {lugar ? (
             <>
-              <Link to="/app/reportes" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
-                <TrendingUp className="size-4" /> Cuánto se ganó
-              </Link>
               <Link to={`/app/lugares?lugar=${lugar.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-acento">
                 <Tags className="size-4" /> Precios
               </Link>

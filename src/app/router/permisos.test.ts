@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Rol } from "@/shared/types/database.types"
 import {
+  barraDe,
   MENSAJE_VENCIDO,
   ORDEN_MENU,
   puedeEntrar,
@@ -69,6 +70,16 @@ describe("guard de rutas por rol", () => {
       expect(menuDe("super_admin")).not.toContain(s)
       expect(resolverAcceso(perfil("super_admin"), s).tipo).toBe("ok")
     }
+  })
+
+  it("la barra de abajo solo trae pantallas de su menú, y el cajero no la tiene", () => {
+    for (const rol of ["super_admin", "encargado"] as Rol[]) {
+      expect(barraDe(rol)).toHaveLength(4)
+      for (const s of barraDe(rol)) expect(menuDe(rol)).toContain(s)
+      expect(SECCIONES[barraDe(rol)[0]].path).toBe(rutaInicial(rol))
+    }
+    expect(barraDe("cajero")).toEqual([])
+    expect(barraDe("impresor")).toEqual([])
   })
 
   it("los demás roles ven en el menú todo lo que pueden abrir", () => {

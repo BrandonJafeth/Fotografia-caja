@@ -22,4 +22,8 @@ export const pildora = (activo: boolean) =>
 
 export const textoVerde = "text-exito"
 export const textoNaranja = "text-aviso"
+/** Plata: verde solo lo que se ganó, naranja lo que se gastó, rojo la pérdida. Lo vendido va en el color del texto. */
+export const textoGanancia = textoVerde
+export const textoGasto = textoNaranja
+export const textoPerdida = "text-destructive"
 export const textoAcento = "text-acento"

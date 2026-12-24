@@ -16,15 +16,24 @@ describe("reporte", () => {
   it("con muchos eventos junta por lugar y no crece sin fin", () => {
     const muchas = Array.from({ length: 200 }, (_, i) => fila({ lugar_id: "l" + (i % 50), lugar: "Lugar " + (i % 50) }))
     const t = textoReporte("Reporte", "Mes", muchas)
-    expect(t).toContain("*Por lugar*")
-    expect(t).toContain("…y 30 lugares más")
+    expect(t).toContain("*LUGAR POR LUGAR*")
+    expect(t).toContain("…y 40 lugares más")
     expect(urlWhatsApp(t).length).toBeLessThan(4000)
-    expect(textoReporte("Reporte", "Mes", muchas.map((f) => ({ ...f, lugar_id: "l" })))).toContain("…y 180 eventos más")
+    expect(textoReporte("Reporte", "Mes", muchas.map((f) => ({ ...f, lugar_id: "l" })))).toContain("…y 190 eventos más")
   })
-  it("arma el texto con colones y lo codifica para wa.me", () => {
-    const t = textoReporte("Reporte", "Hoy", [fila({})])
-    expect(t).toContain("Ventas: ₡28.000")
-    expect(t).toContain("*Ganancia: ₡21.800*")
-    expect(urlWhatsApp(t)).toMatch(/^https:\/\/wa\.me\/\?text=\*Reporte\*%0AHoy/)
+  it("arma el mensaje ordenado y lo codifica para wa.me", () => {
+    const t = textoReporte("Nicoya", "Del 1 al 23 de diciembre de 2026", [fila({})])
+    expect(t.split("\n").slice(0, 7)).toEqual([
+      "*REPORTE DE VENTAS*", "*Graduación*", "Nicoya", "Del 1 al 23 de diciembre de 2026", "", "*GANANCIA: ₡21.800*", "",
+    ])
+    expect(t).toContain("Vendido: ₡28.000 (10 fotos)")
+    expect(t).toContain("Papel: −₡1.200 (2 hojas salieron mal)")
+    expect(urlWhatsApp(t)).toMatch(/^https:\/\/wa\.me\/\?text=\*REPORTE%20DE%20VENTAS\*%0A/)
+  })
+  it("dice pérdida cuando se perdió, y pone el lugar solo si hay varios", () => {
+    const t = textoReporte("Todos los lugares", "Hoy", [fila({ ganancia: -50000 }), fila({ lugar_id: "m", lugar: "Hojancha", ganancia: 1000 })])
+    expect(t).toContain("*PÉRDIDA: ₡49.000*")
+    expect(t).toContain("*1. Graduación*\n15 dic · Nicoya\nVendido ₡28.000 · Se gastó ₡6.200\nPérdida ₡50.000")
+    expect(textoReporte("Nicoya", "Hoy", [fila({}), fila({})])).toContain("*1. Graduación*\n15 dic\nVendido")
   })
 })

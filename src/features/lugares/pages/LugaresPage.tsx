@@ -5,7 +5,7 @@ import { sileo } from "sileo"
 import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { BotonRecorrido, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { botonPrimario, campoClass, panelClass } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { fmtCRC, mensajeError } from "@/shared/lib/formato"
 import type { Lugar, ModoExtra, Paquete } from "@/shared/types/database.types"
@@ -309,7 +309,7 @@ function FormLugar({
             className="cifra h-14 w-20 rounded-xl border border-input bg-background text-center text-2xl font-bold text-foreground"
           />
           <span className="text-lg text-foreground">{nPrueba === 1 ? "foto" : "fotos"} =</span>
-          <span className={cn("cifra text-2xl font-bold", textoVerde)}>{fmtCRC(cobrar(nPrueba))}</span>
+          <span className="cifra text-2xl font-bold text-foreground">{fmtCRC(cobrar(nPrueba))}</span>
         </div>
       </Parte>
 

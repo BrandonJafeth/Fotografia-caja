@@ -11,7 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu"
-import { useSesionStore } from "@/features/auth/store/useSesionStore"
+import { useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
+import { barraDe } from "@/app/router/permisos"
+import { cn } from "@/shared/utils"
 import { cerrarSesion } from "@/features/auth/services/auth.service"
 import { outbox, useOutboxStore } from "@/shared/offline/outboxApp"
 import { useAplicarLetra } from "@/shared/hooks/useLetra"
@@ -22,6 +24,7 @@ import { AccesoVencido } from "@/shared/components/AccesoVencido"
 import { iniciarRecorrido } from "@/shared/components/recorrido/recorrido"
 import { AppSidebar } from "./AppSidebar"
 import { EMPRESA } from "@/shared/constants/marca"
+import { BarraInferior } from "./BarraInferior"
 import { BarraLugares, SelectorLugar } from "./SelectorLugar"
 import { NOMBRE_ROL } from "./menu"
 
@@ -63,6 +66,7 @@ export default function AppLayout() {
   const accesoCerrado = useSesionStore((s) => s.accesoCerrado)
   const pendientes = useOutboxStore((s) => s.pendientes.length)
   const { isOnline } = useNetwork()
+  const conBarra = barraDe(useRolMenu()).length > 0
   useAplicarLetra()
 
   if (!perfil) return <Navigate to="/login" replace />
@@ -94,7 +98,7 @@ export default function AppLayout() {
           lg:h-[60px] transition-colors"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <SidebarTrigger className="size-10" data-tour="abrir-menu" />
+            <SidebarTrigger className={cn("size-10", conBarra && "max-md:hidden")} data-tour="abrir-menu" />
             {perfil.rol === "super_admin" ? (
               <span className="titular truncate text-base text-foreground">{EMPRESA}</span>
             ) : (
@@ -175,13 +179,14 @@ export default function AppLayout() {
           </div>
         )}
 
-        <div className="px-3 py-4 md:p-6 lg:p-8 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
+        <div className={cn("px-3 py-4 md:p-6 lg:p-8 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]", conBarra && "max-md:pb-[calc(5.5rem+var(--safe-area-inset-bottom))]")}>
           {accesoCerrado ? <AccesoVencido /> : <Outlet />}
           {/* Al final: el cajero ve primero la caja, no el aviso */}
           <div className="mx-auto mt-4 max-w-3xl empty:hidden">
             <InstalarApp />
           </div>
         </div>
+        <BarraInferior />
       </main>
     </SidebarProvider>
   )

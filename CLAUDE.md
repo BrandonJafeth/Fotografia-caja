@@ -29,7 +29,7 @@ src/
 │   ├── corte/           # Corte de papel (estado_corte / registrar_corte)
 │   ├── eventos/         # Eventos y turnos
 │   ├── gastos/
-│   ├── reports/         # reporte_eventos, períodos (día/semana/mes), barras por evento, texto para WhatsApp
+│   ├── reports/         # reporte_eventos, períodos (día/semana/mes), cuenta por lugar y evento, texto para WhatsApp
 │   ├── caja/            # cierre de caja a ciegas del cajero (003)
 │   ├── accesos/         # crear-acceso (Edge Function) + desactivar perfiles
 │   ├── lugares/         # Lugares, paquetes y precios (super admin)
@@ -71,6 +71,8 @@ supabase/
   (percentil 80), no el promedio. Aprende de eventos cerrados (rpc `historial_eventos`; mismo tipo → mismo lugar); si faltó papel, ese evento no baja el promedio.
   Sin historia no inventa. Requiere `supabase/migrations/006_estimado_de_papel.sql` (la corre el dueño a mano; sin ella, no mandar esas columnas: `soloCambios`).
 - Precios de un lugar: una sola lista con un solo Guardar (`features/lugares/listaPrecios.ts`); quitar una línea = desactivar el paquete.
+- Enviar reporte (`features/reports`): `textoReporte` (mensaje corto) y `pdfReporte` (jsPDF, carga diferida, sirve sin señal). La letra del PDF es Poppins
+  con el ₡ agregado (`scripts/generar-fuentes-pdf.py`); solo tiene caracteres latinos: todo texto pasa por `limpiar`.
 - Enlaces entre pantallas: `?turno=`/`?evento=` + `&de=reporte|eventos|resumen` (muestra `BotonVolver`). Usar `useTurnosConElegido`/`useEventosConElegido`.
 - Accesos se ajustan sin crear otro usuario (`EditarAcceso`): vencimiento (máx. 7 días), nombre, reactivar. PIN perdido = PIN nuevo vía
   Edge Function `crear-acceso` con `{ accion: "nuevo_pin", perfil_id }` (redeploy de la función). Con señal, el vencimiento lo decide el servidor.
@@ -80,6 +82,9 @@ supabase/
 - Listas de Supabase de más de 1000 filas: usar `traerTodo()` (`shared/lib/traerTodo.ts`); en pantalla, `useDeAPoco` + `VerMas`.
 - Cada pantalla: `PageHeader` con `ayuda` (explicación) y botón Recorrido; pasos en `recorrido.ts` por ruta, anclas `data-tour`.
 - Acceso vencido con ventas propias sin subir: no se cierra sesión (`cerrarSesionSegura` → `accesoCerrado`), se bloquea vender hasta subirlas.
+- Plata: verde = ganancia, naranja = se gastó (papel + gastos, con −), rojo = pérdida, lo vendido sin color. Usar `CuentaCorta`/`resultado`/`fmtMenos`
+  (`Cuenta.tsx` y `dinero.ts` en `shared/components/app`); nunca mostrar gastos sin el papel al lado de la ganancia, porque la resta no da.
+- Teléfono: `BarraInferior` (4 pantallas fijas por rol, `barraDe` en `permisos.ts`, + Más). Cajero e impresor no la tienen.
 - Menú: `enMenu` en `permisos.ts` deja corto el menú del super admin; lo demás se abre desde el Resumen.
   Recorrido guiado (driver.js, carga diferida) en `shared/components/recorrido`, pasos por `data-tour`.
 - `calcularPrecio()` debe dar lo mismo que `precio_fotos()` en SQL. Si cambia una, cambiar la otra y los tests.

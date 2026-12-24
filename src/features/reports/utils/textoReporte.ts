@@ -1,9 +1,10 @@
 import type { FilaReporte } from "@/shared/types/database.types"
 import { fmtCRCTexto } from "@/shared/lib/formato"
+import { fechaCorta } from "./periodo"
 import { agruparPorLugar } from "./porLugar"
 
-/** WhatsApp abre con el texto en la dirección: muy largo no abre (y nadie lo lee). */
-const MAX_LINEAS = 20
+/** WhatsApp abre con el texto en la dirección: muy largo no abre (y nadie lo lee). El detalle completo va en el PDF. */
+const MAX_LINEAS = 10
 
 export interface Resumen {
   eventos: number
@@ -34,35 +35,50 @@ export function resumir(filas: FilaReporte[]): Resumen {
   )
 }
 
-/** Texto plano para WhatsApp (negritas con *). */
-export function textoReporte(titulo: string, periodo: string, filas: FilaReporte[]): string {
+export const cuantos = (n: number, uno: string, varios: string) => `${n.toLocaleString("de-DE")} ${n === 1 ? uno : varios}`
+/** Lo que se resta: "−₡5.000", y "₡0" sin signo. */
+export const menos = (n: number) => (Math.round(n) > 0 ? `−${fmtCRCTexto(n)}` : fmtCRCTexto(n))
+/** Con pérdida se dice "pérdida"; un signo menos solo se pasa por alto. */
+export const comoQuedo = (ganancia: number) =>
+  ganancia < 0 ? { palabra: "Pérdida", monto: fmtCRCTexto(-ganancia) } : { palabra: "Ganancia", monto: fmtCRCTexto(ganancia) }
+
+/** Mensaje para WhatsApp (negritas con *): primero lo que quedó, después la cuenta y de último el detalle. */
+export function textoReporte(lugar: string, periodo: string, filas: FilaReporte[]): string {
   const r = resumir(filas)
+  const total = comoQuedo(r.ganancia)
   const lineas = [
-    `*${titulo}*`,
+    "*REPORTE DE VENTAS*",
+    lugar,
     periodo,
     "",
-    `Fotos: ${r.fotos}`,
-    `Ventas: ${fmtCRCTexto(r.ventas)}`,
-    `  Efectivo: ${fmtCRCTexto(r.efectivo)}`,
-    `  SINPE: ${fmtCRCTexto(r.sinpe)}`,
-    `Papel sucio: ${r.papelSucio} hojas`,
-    `Costo de papel: ${fmtCRCTexto(r.costoPapel)}`,
-    `Gastos: ${fmtCRCTexto(r.gastos)}`,
-    `*Ganancia: ${fmtCRCTexto(r.ganancia)}*`,
+    `*${total.palabra.toUpperCase()}: ${total.monto}*`,
+    "",
+    "*La cuenta*",
+    `Vendido: ${fmtCRCTexto(r.ventas)} (${cuantos(r.fotos, "foto", "fotos")})`,
+    `Papel: ${menos(r.costoPapel)}${r.papelSucio ? ` (${cuantos(r.papelSucio, "hoja salió mal", "hojas salieron mal")})` : ""}`,
+    `Gastos: ${menos(r.gastos)}`,
+    "",
+    "*Cómo pagaron*",
+    `Efectivo: ${fmtCRCTexto(r.efectivo)}`,
+    `SINPE: ${fmtCRCTexto(r.sinpe)}`,
   ]
+  const detalle = (n: number, titulo: string, sub: string, ventas: number, gastado: number, ganancia: number) => {
+    const q = comoQuedo(ganancia)
+    lineas.push("", `*${n}. ${titulo}*`, sub, `Vendido ${fmtCRCTexto(ventas)} · Se gastó ${fmtCRCTexto(gastado)}`, `${q.palabra} ${q.monto}`)
+  }
   const porLugar = agruparPorLugar(filas)
   if (filas.length > MAX_LINEAS && porLugar.length > 1) {
-    lineas.push("", "*Por lugar*")
-    for (const l of porLugar.slice(0, MAX_LINEAS)) {
-      lineas.push(`• ${l.lugar} (${l.eventos} ${l.eventos === 1 ? "evento" : "eventos"}): ${fmtCRCTexto(l.ventas)} → ganancia ${fmtCRCTexto(l.ganancia)}`)
-    }
-    if (porLugar.length > MAX_LINEAS) lineas.push(`…y ${porLugar.length - MAX_LINEAS} lugares más (ya sumados arriba)`)
+    lineas.push("", "*LUGAR POR LUGAR*")
+    porLugar.slice(0, MAX_LINEAS).forEach((l, i) => detalle(i + 1, l.lugar, cuantos(l.eventos, "evento", "eventos"), l.ventas, l.gastado, l.ganancia))
+    if (porLugar.length > MAX_LINEAS) lineas.push("", `…y ${cuantos(porLugar.length - MAX_LINEAS, "lugar", "lugares")} más (ya sumados arriba)`)
   } else if (filas.length > 1) {
-    lineas.push("", "*Por evento*")
-    for (const f of filas.slice(0, MAX_LINEAS)) {
-      lineas.push(`• ${f.evento} (${f.fecha}, ${f.lugar}): ${f.fotos} fotos, ${fmtCRCTexto(f.ventas_total)} → ganancia ${fmtCRCTexto(f.ganancia)}`)
-    }
-    if (filas.length > MAX_LINEAS) lineas.push(`…y ${filas.length - MAX_LINEAS} eventos más (ya sumados arriba)`)
+    lineas.push("", "*EVENTO POR EVENTO*")
+    filas.slice(0, MAX_LINEAS).forEach((f, i) =>
+      detalle(i + 1, f.evento, porLugar.length > 1 ? `${fechaCorta(f.fecha)} · ${f.lugar}` : fechaCorta(f.fecha), f.ventas_total, f.costo_papel + f.gastos, f.ganancia),
+    )
+    if (filas.length > MAX_LINEAS) lineas.push("", `…y ${cuantos(filas.length - MAX_LINEAS, "evento", "eventos")} más (ya sumados arriba)`)
+  } else if (filas.length === 1) {
+    lineas.splice(1, 0, `*${filas[0].evento}*`)
   }
   return lineas.join("\n")
 }

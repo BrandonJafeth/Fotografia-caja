@@ -19,6 +19,12 @@ const MENU: Paso = {
   texto: "Acá están todas las pantallas. En el teléfono se abre con este botón.",
   lado: "right",
 }
+const BARRA: Paso = {
+  en: "barra",
+  titulo: "Lo que más se usa",
+  texto: "Siempre abajo y en el mismo lugar: un toque y ya estás ahí. En Más están las demás pantallas.",
+  lado: "top",
+}
 const CUENTA: Paso = {
   en: "cuenta",
   titulo: "Tu cuenta",
@@ -54,10 +60,12 @@ const TURNO: Paso = {
 const PASOS: Record<string, Paso[]> = {
   "/app/panel": [
     { en: "total-hoy", titulo: "Lo vendido hoy", texto: "Efectivo, SINPE y el total. Se actualiza solo cada minuto.", lado: "bottom" },
+    { en: "este-mes", titulo: "Cómo va el mes", texto: "Lo vendido, menos lo que se gastó, es la ganancia. Verde es ganancia; naranja, gasto. Tocalo para ver el reporte completo.", lado: "bottom" },
     { en: "revisar", titulo: "Para revisar", texto: "Si algo se quedó abierto o falta un encargado, aparece acá.", lado: "bottom" },
     { en: "tareas", titulo: "¿Qué querés hacer?", texto: "Cada línea te lleva directo a esa tarea. No hace falta buscar en el menú.", lado: "top" },
     { en: "lugares", titulo: "Tus lugares", texto: "Los que tienen evento abierto. Tocá uno para ver y trabajar solo con ese.", lado: "top" },
     LUGAR,
+    BARRA,
     MENU,
     PENDIENTES,
     CUENTA,
@@ -67,6 +75,7 @@ const PASOS: Record<string, Paso[]> = {
     { en: "eventos-hoy", titulo: "Turnos abiertos", texto: "Lo que se está vendiendo ahora: monto, fotos y papel que queda.", lado: "bottom" },
     { en: "atajos", titulo: "Atajos", texto: "Lo que más se hace: vender, ver ventas, corte de papel, gastos.", lado: "top" },
     PENDIENTES,
+    BARRA,
     MENU,
   ],
   "/app/mis-ventas": [
@@ -113,6 +122,7 @@ const PASOS: Record<string, Paso[]> = {
     { en: "periodo", titulo: "¿De qué fechas?", texto: "Hoy, la semana, el mes o las fechas que quieras.", lado: "bottom" },
     { en: "por-lugar", titulo: "Lugar por lugar", texto: "Tocá uno para entrar y ver solo ese lugar.", lado: "top" },
     { en: "por-evento", titulo: "Evento por evento", texto: "Tocá uno para ver sus ventas, corte de papel y gastos, y entrar a cada pantalla.", lado: "top" },
+    { en: "enviar-reporte", titulo: "Mandar el reporte", texto: "En PDF, con todo el detalle, o como mensaje corto por WhatsApp.", lado: "top" },
     LUGAR,
   ],
   "/app/accesos": [

@@ -9,6 +9,7 @@ import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { useLugares, usePaquetes } from "@/features/lugares/hooks/useLugares"
 import { useReporte } from "@/features/reports/hooks/useReporte"
 import type { FilaReporte } from "@/shared/types/database.types"
+import { CuentaCorta } from "@/shared/components/app/Cuenta"
 import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
 import { botonPrimario, botonSecundario, campoClass, panelClass, pildora } from "@/shared/components/app/estilos"
@@ -333,15 +334,6 @@ function EditarEvento({ evento, onListo, onMover }: { evento: EventoConTurnos; o
   )
 }
 
-function Cifra({ titulo, valor, color }: { titulo: string; valor: string; color?: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className={cn("cifra truncate text-[0.95rem] font-semibold text-foreground", color)}>{valor}</p>
-    </div>
-  )
-}
-
 function TarjetaEvento({ evento, resumen, mostrarLugar }: { evento: EventoConTurnos; resumen?: FilaReporte; mostrarLugar: boolean }) {
   const crearTurno = useCrearTurno()
   const cerrar = useCerrarEvento()
@@ -387,6 +379,7 @@ function TarjetaEvento({ evento, resumen, mostrarLugar }: { evento: EventoConTur
             {fmtFecha(evento.fecha)}
             {" · "}
             {evento.cerrado ? "cerrado" : <span className="text-exito">abierto</span>}
+            {!!resumen?.fotos && ` · ${resumen.fotos === 1 ? "1 foto" : `${resumen.fotos} fotos`}`}
           </p>
         </div>
         {!editando && (
@@ -406,12 +399,12 @@ function TarjetaEvento({ evento, resumen, mostrarLugar }: { evento: EventoConTur
         </div>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-background px-3.5 py-3 sm:grid-cols-4">
-            <Cifra titulo="Vendido" valor={fmtCRC(resumen?.ventas_total ?? 0)} color="text-exito" />
-            <Cifra titulo="Fotos" valor={String(resumen?.fotos ?? 0)} />
-            <Cifra titulo="Gastos" valor={fmtCRC(resumen?.gastos ?? 0)} color="text-aviso" />
-            <Cifra titulo="Ganancia" valor={fmtCRC(resumen?.ganancia ?? 0)} color={(resumen?.ganancia ?? 0) < 0 ? "text-destructive" : undefined} />
-          </div>
+          <CuentaCorta
+            className="mt-3 rounded-xl bg-background px-3.5 py-3"
+            ventas={resumen?.ventas_total ?? 0}
+            gastado={(resumen?.costo_papel ?? 0) + (resumen?.gastos ?? 0)}
+            ganancia={resumen?.ganancia ?? 0}
+          />
 
           <EstimadoEvento evento={evento} fotos={resumen?.fotos ?? 0} />
 
@@ -465,15 +458,15 @@ function TarjetaEvento({ evento, resumen, mostrarLugar }: { evento: EventoConTur
           <div className="mt-3 flex flex-wrap gap-x-1 gap-y-1 border-t border-border pt-2.5">
             {turnoVentas && (
               <Link to={`/app/ventas?turno=${turnoVentas.id}&de=eventos`} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-acento hover:bg-accent">
-                <ListChecks className="size-4" /> Ventas
+                <ListChecks className="size-4" /> Ver ventas
               </Link>
             )}
             <Link to={`/app/gastos?evento=${evento.id}&de=eventos`} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-acento hover:bg-accent">
-              <Wallet className="size-4" /> Gastos
+              <Wallet className="size-4" /> Anotar gasto
             </Link>
             {abiertos.length > 0 && (
               <Link to={`/app/corte?turno=${abiertos[0].id}&de=eventos`} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-acento hover:bg-accent">
-                <Printer className="size-4" /> Cerrar turno (corte)
+                <Printer className="size-4" /> Contar papel y cerrar turno
               </Link>
             )}
             <button

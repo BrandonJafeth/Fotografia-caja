@@ -54,3 +54,24 @@ export function calcularPeriodo(modo: Modo, atras: number, hoy = new Date()): Pe
     haySiguiente: atras > 0,
   }
 }
+
+const partes = (iso: string) => {
+  const [a, m, d] = iso.split("-").map(Number)
+  return { a, m, d, mes: MESES[m - 1] }
+}
+
+/** "23 dic", para listas */
+export function fechaCorta(iso: string): string {
+  const { d, mes } = partes(iso)
+  return `${d} ${mes.slice(0, 3)}`
+}
+
+/** Fechas dichas completas, para lo que se manda: "Del 1 al 23 de diciembre de 2026" */
+export function fechasCompletas(desde: string, hasta: string): string {
+  const i = partes(desde)
+  const f = partes(hasta)
+  const fin = `${f.d} de ${f.mes} de ${f.a}`
+  if (desde === hasta) return fin
+  if (i.a !== f.a) return `Del ${i.d} de ${i.mes} de ${i.a} al ${fin}`
+  return i.m === f.m ? `Del ${i.d} al ${fin}` : `Del ${i.d} de ${i.mes} al ${fin}`
+}

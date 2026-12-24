@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { Banknote, CalendarDays, KeyRound, Printer, TrendingUp, Wallet, type LucideIcon } from "lucide-react"
+import { Banknote, CalendarDays, ChevronRight, KeyRound, ListChecks, Printer, TrendingUp, Wallet, type LucideIcon } from "lucide-react"
 import { useLugarActivo } from "@/features/auth/store/useSesionStore"
 import { useEventos, useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
 import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
@@ -9,10 +9,13 @@ import { useEstadoCorte } from "@/features/corte/hooks/useCorte"
 import { useReporte } from "@/features/reports/hooks/useReporte"
 import { OperacionesConError } from "@/features/ventas/components/OperacionesConError"
 import { EstadoSync } from "@/shared/components/EstadoSync"
+import { CuentaCorta } from "@/shared/components/app/Cuenta"
 import { Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { panelClass, textoNaranja, textoVerde } from "@/shared/components/app/estilos"
+import { panelClass, textoNaranja } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtFecha, hoyISO } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
+
+const botonTurno = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-secondary px-2 text-sm font-semibold text-foreground transition hover:bg-accent"
 
 function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarLugar: boolean }) {
   const { totales } = useVentasTurno(turno.id)
@@ -37,7 +40,7 @@ function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarL
       <div className="mt-3 grid grid-cols-2 gap-2 text-center">
         <div className="col-span-2 min-w-0">
           <p className="text-xs text-muted-foreground">Vendido · {totales.ventas} ventas</p>
-          <p className={cn("cifra break-words text-2xl font-bold", textoVerde)}>{fmtCRC(totales.total)}</p>
+          <p className="cifra break-words text-2xl font-bold text-foreground">{fmtCRC(totales.total)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Fotos</p>
@@ -52,15 +55,25 @@ function TurnoEnCurso({ turno, mostrarLugar }: { turno: TurnoConEvento; mostrarL
           {disponible === null && <p className="text-xs text-muted-foreground">falta papel inicial</p>}
         </div>
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3">
+        <Link to={`/app/ventas?turno=${turno.id}`} className={botonTurno}>
+          <ListChecks className="size-4 shrink-0" /> Ver ventas
+        </Link>
+        <Link to={`/app/corte?turno=${turno.id}`} className={botonTurno}>
+          <Printer className="size-4 shrink-0" /> Contar papel
+        </Link>
+      </div>
     </div>
   )
 }
 
-const ACCESOS: [string, string, LucideIcon][] = [
-  ["/app/vender", "Vender", Banknote],
-  ["/app/corte", "Corte", Printer],
+/** En el teléfono no se repiten los que ya están en la barra de abajo. */
+const ACCESOS: [string, string, LucideIcon, enBarra?: true][] = [
+  ["/app/vender", "Vender", Banknote, true],
+  ["/app/corte", "Papel", Printer, true],
+  ["/app/gastos", "Gastos", Wallet, true],
   ["/app/eventos", "Eventos", CalendarDays],
-  ["/app/gastos", "Gastos", Wallet],
+  ["/app/ventas", "Ventas", ListChecks],
   ["/app/reportes", "Reportes", TrendingUp],
   ["/app/accesos", "Accesos", KeyRound],
 ]
@@ -103,30 +116,32 @@ export default function InicioPage() {
           {abiertos.map((e) => {
             const r = ganancias.get(e.id)
             return (
-              <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-foreground">{e.nombre}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {fmtFecha(e.fecha)}
-                    {!lugarActivo && e.lugares ? ` · ${e.lugares.nombre}` : ""} · {r ? `${r.fotos} fotos, gastos ${fmtCRC(r.gastos + r.costo_papel)}` : "sin datos"}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-xs text-muted-foreground">Ganancia</p>
-                  <p className={cn("font-bold", (r?.ganancia ?? 0) >= 0 ? textoVerde : textoNaranja)}>{fmtCRC(r?.ganancia ?? 0)}</p>
-                </div>
-              </div>
+              <Link key={e.id} to={`/app/reportes?desde=${e.fecha}&hasta=${e.fecha}&evento=${e.id}`} className="block px-4 py-3.5 transition hover:bg-accent">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block break-words font-semibold leading-snug text-foreground">{e.nombre}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                      {fmtFecha(e.fecha)}
+                      {!lugarActivo && e.lugares && e.lugares.nombre !== e.nombre ? ` · ${e.lugares.nombre}` : ""}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-acento">
+                    Ver <ChevronRight className="size-5" aria-hidden />
+                  </span>
+                </span>
+                {r && <CuentaCorta className="mt-2" ventas={r.ventas_total} gastado={r.costo_papel + r.gastos} ganancia={r.ganancia} />}
+              </Link>
             )
           })}
         </div>
       )}
 
       <nav aria-label="Atajos" data-tour="atajos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:flex-wrap">
-        {ACCESOS.map(([url, texto, Icono]) => (
+        {ACCESOS.map(([url, texto, Icono, enBarra]) => (
           <Link
             key={url}
             to={url}
-            className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 md:rounded-full md:px-4 md:py-2.5"
+            className={cn("flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50 md:rounded-full md:px-4 md:py-2.5", enBarra && "max-md:hidden")}
           >
             <Icono className="size-4 text-acento" />
             {texto}

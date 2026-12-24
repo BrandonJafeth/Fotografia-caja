@@ -1,19 +1,20 @@
 import { useMemo } from "react"
 import { useSearchParams } from "react-router-dom"
-import { CalendarRange, ChevronLeft, ChevronRight, Send, Share2, TrendingUp } from "lucide-react"
-import { sileo } from "sileo"
+import { CalendarRange, ChevronLeft, ChevronRight, TrendingUp } from "lucide-react"
 import { useLugarActivo, useRolMenu, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useLugares } from "@/features/lugares/hooks/useLugares"
 import { Linea } from "@/shared/components/app/Linea"
 import { Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, campoClass, panelClass, pildora, textoVerde } from "@/shared/components/app/estilos"
-import { fmtCRC, fmtFecha, hoyISO } from "@/shared/lib/formato"
+import { fmtMenos, resultado } from "@/shared/components/app/dinero"
+import { campoClass, panelClass, pildora, textoGasto } from "@/shared/components/app/estilos"
+import { fmtCRC, hoyISO } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
-import { EventosBarras } from "../components/EventosBarras"
+import { EnviarReporte } from "../components/EnviarReporte"
+import { PorEvento } from "../components/PorEvento"
 import { PorLugar } from "../components/PorLugar"
 import { useReporte } from "../hooks/useReporte"
 import { calcularPeriodo, type Modo } from "../utils/periodo"
-import { resumir, textoReporte, urlWhatsApp } from "../utils/textoReporte"
+import { cuantos, resumir } from "../utils/textoReporte"
 
 const MODOS: [Modo, string][] = [
   ["dia", "Día"],
@@ -52,7 +53,6 @@ export default function ReportesPage() {
   const { data: filas = [], isLoading, isError } = useReporte(desde, hasta, lugarActivo)
   const r = useMemo(() => resumir(filas), [filas])
   const nombreLugar = lugarActivo ? (lugares.find((l) => l.id === lugarActivo)?.nombre ?? "Lugar") : "Todos los lugares"
-  const periodo = desde === hasta ? fmtFecha(desde) : `${fmtFecha(desde)} al ${fmtFecha(hasta)}`
   // Con un solo evento se abre de una vez; "ninguno" = lo cerró
   const abierto = params.get("evento") ?? (filas.length === 1 ? filas[0].evento_id : null)
   const verLugar = (id: string | null) => {
@@ -60,22 +60,8 @@ export default function ReportesPage() {
     cambiar({ evento: null })
     window.scrollTo({ top: 0 })
   }
+  const queda = resultado(r.ganancia)
   const sinDatos = !isLoading && !isError && filas.length === 0
-
-  const enviar = async (modo: "whatsapp" | "compartir") => {
-    const texto = textoReporte(`Reporte ${nombreLugar}`, periodo, filas)
-    if (modo === "compartir" && navigator.share) {
-      try {
-        await navigator.share({ title: "Reporte", text: texto })
-      } catch {
-        // el usuario canceló
-      }
-      return
-    }
-    window.open(urlWhatsApp(texto), "_blank", "noopener")
-  }
-
-  const puedeCompartir = typeof navigator !== "undefined" && !!navigator.share
 
   return (
     <Pagina className="max-w-5xl">
@@ -84,8 +70,8 @@ export default function ReportesPage() {
         subtitulo={<span className="text-base font-semibold text-foreground">{nombreLugar}</span>}
         ayuda={
           esSuper
-            ? "Cuánto se vendió y cuánto se ganó. Primero ves todo junto; tocá un lugar para entrar y ver sus ventas, corte de papel y gastos. La ganancia ya tiene restado el papel y los gastos."
-            : "Cuánto se vendió y cuánto se ganó. Tocá un evento para ver sus ventas, corte de papel y gastos. La ganancia ya tiene restado el papel y los gastos."
+            ? "Cuánto se vendió y cuánto se ganó. Primero ves todo junto; tocá un lugar para entrar y ver sus ventas, corte de papel y gastos. Verde es lo que se ganó; naranja, lo que se gastó."
+            : "Cuánto se vendió y cuánto se ganó. Tocá un evento para ver sus ventas, corte de papel y gastos. Verde es lo que se ganó; naranja, lo que se gastó."
         }
       />
       {esSuper && lugarActivo && (
@@ -163,19 +149,27 @@ export default function ReportesPage() {
         <Vacio icono={<TrendingUp className="size-6" />} titulo={lugarActivo ? `${nombreLugar} no tuvo eventos en estas fechas` : "No hubo eventos en estas fechas"} texto="Probá con la flecha de la izquierda para ver fechas anteriores." />
       ) : (
         <section aria-label="Resumen" className={cn(panelClass, "px-4 py-3")}>
-          <Linea titulo="Vendido" detalle={`${r.fotos.toLocaleString("es-CR")} fotos`} valor={fmtCRC(r.ventas)} color={textoVerde} />
-          <Linea signo="−" titulo="Papel" detalle={r.papelSucio ? `${r.papelSucio} hojas salieron mal` : undefined} valor={fmtCRC(r.costoPapel)} />
-          <Linea signo="−" titulo="Gastos" valor={fmtCRC(r.gastos)} />
-          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-2.5">
-            <p className="font-semibold text-foreground">
-              <span className="mr-1.5 inline-block w-3 text-muted-foreground">=</span>Ganancia
-            </p>
-            <p className={cn("titular cifra ml-auto text-right text-3xl", r.ganancia >= 0 ? textoVerde : "text-destructive")}>{fmtCRC(r.ganancia)}</p>
+          <div className="text-[1.05rem]">
+            <Linea titulo="Vendido" detalle={cuantos(r.fotos, "foto", "fotos")} valor={fmtCRC(r.ventas)} />
+            <Linea titulo="Se gastó" valor={fmtMenos(r.costoPapel + r.gastos)} color={textoGasto} />
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Cobrado en efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(r.efectivo)}</span>
-            <span className="mx-1.5">·</span>
-            SINPE <span className="cifra font-semibold text-foreground">{fmtCRC(r.sinpe)}</span>
+          <div className="mb-3 ml-3 border-l border-border pl-3 text-sm text-muted-foreground">
+            <p className="flex items-baseline justify-between gap-3 py-0.5">
+              <span>Papel{r.papelSucio ? ` (${cuantos(r.papelSucio, "hoja salió mal", "hojas salieron mal")})` : ""}</span>
+              <span className="cifra shrink-0">{fmtCRC(r.costoPapel)}</span>
+            </p>
+            <p className="flex items-baseline justify-between gap-3 py-0.5">
+              <span>Ayudantes, transporte y otros</span>
+              <span className="cifra shrink-0">{fmtCRC(r.gastos)}</span>
+            </p>
+          </div>
+          <div className={cn("-mx-1.5 flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl px-3 py-2.5", r.ganancia < 0 ? "bg-destructive/10" : "bg-exito/10")}>
+            <p className="text-lg font-semibold text-foreground">{queda.palabra}</p>
+            <p className={cn("titular cifra ml-auto text-right text-3xl", queda.color)}>{queda.monto}</p>
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Pagaron en efectivo <span className="cifra font-semibold text-foreground">{fmtCRC(r.efectivo)}</span> y por SINPE{" "}
+            <span className="cifra font-semibold text-foreground">{fmtCRC(r.sinpe)}</span>
           </p>
         </section>
       )}
@@ -188,29 +182,12 @@ export default function ReportesPage() {
 
       {filas.length > 0 &&
         (lugarActivo ? (
-          <EventosBarras filas={filas} abierto={abierto} onAbrir={(id) => cambiar({ evento: id ?? "ninguno" })} />
+          <PorEvento filas={filas} abierto={abierto} onAbrir={(id) => cambiar({ evento: id ?? "ninguno" })} />
         ) : (
           <PorLugar filas={filas} onEntrar={verLugar} />
         ))}
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <button type="button" className={botonPrimario} disabled={filas.length === 0} onClick={() => enviar("whatsapp")}>
-          <Send className="size-4" /> Enviar reporte
-        </button>
-        {puedeCompartir && (
-          <button type="button" className={botonSecundario} disabled={filas.length === 0} onClick={() => enviar("compartir")}>
-            <Share2 className="size-4" /> Compartir
-          </button>
-        )}
-      </div>
-
-      {filas.length > 0 && (
-        <button type="button" className="min-h-11 text-sm text-muted-foreground underline underline-offset-4" onClick={() => {
-          void navigator.clipboard?.writeText(textoReporte(`Reporte ${nombreLugar}`, periodo, filas)).then(() => sileo.success({ title: "Copiado", duration: 1200 }))
-        }}>
-          Copiar texto del reporte
-        </button>
-      )}
+      {filas.length > 0 && <EnviarReporte lugar={nombreLugar} desde={desde} hasta={hasta} filas={filas} />}
     </Pagina>
   )
 }

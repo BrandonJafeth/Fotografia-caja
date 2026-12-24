@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calcularPeriodo } from "./periodo"
+import { calcularPeriodo, fechasCompletas } from "./periodo"
 
 // miércoles 16 de diciembre de 2026
 const HOY = new Date(2026, 11, 16, 15, 0)
@@ -31,4 +31,11 @@ describe("calcularPeriodo", () => {
     expect(calcularPeriodo("mes", 0, new Date(2028, 2, 5)).desde).toBe("2028-03-01")
     expect(calcularPeriodo("mes", 1, new Date(2028, 2, 5)).hasta).toBe("2028-02-29")
   })
+})
+
+it("fechas completas para lo que se manda", () => {
+  expect(fechasCompletas("2026-12-23", "2026-12-23")).toBe("23 de diciembre de 2026")
+  expect(fechasCompletas("2026-12-01", "2026-12-23")).toBe("Del 1 al 23 de diciembre de 2026")
+  expect(fechasCompletas("2026-11-30", "2026-12-06")).toBe("Del 30 de noviembre al 6 de diciembre de 2026")
+  expect(fechasCompletas("2025-12-29", "2026-01-04")).toBe("Del 29 de diciembre de 2025 al 4 de enero de 2026")
 })

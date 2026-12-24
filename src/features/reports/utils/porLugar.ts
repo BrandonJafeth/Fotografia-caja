@@ -6,6 +6,8 @@ export interface ResumenDeLugar {
   eventos: number
   fotos: number
   ventas: number
+  /** papel + gastos */
+  gastado: number
   ganancia: number
 }
 
@@ -13,10 +15,11 @@ export interface ResumenDeLugar {
 export function agruparPorLugar(filas: FilaReporte[]): ResumenDeLugar[] {
   const m = new Map<string, ResumenDeLugar>()
   for (const f of filas) {
-    const r = m.get(f.lugar_id) ?? { lugar_id: f.lugar_id, lugar: f.lugar, eventos: 0, fotos: 0, ventas: 0, ganancia: 0 }
+    const r = m.get(f.lugar_id) ?? { lugar_id: f.lugar_id, lugar: f.lugar, eventos: 0, fotos: 0, ventas: 0, gastado: 0, ganancia: 0 }
     r.eventos += 1
     r.fotos += f.fotos
     r.ventas += f.ventas_total
+    r.gastado += f.costo_papel + f.gastos
     r.ganancia += f.ganancia
     m.set(f.lugar_id, r)
   }

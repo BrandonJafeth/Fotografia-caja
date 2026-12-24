@@ -7,7 +7,7 @@ import { useTurnosConElegido } from "@/features/eventos/hooks/useEventos"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { BotonVolver } from "@/shared/components/app/BotonVolver"
 import { Dato, Etiqueta, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { botonSecundario, campoClass, panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { botonSecundario, campoClass, panelClass } from "@/shared/components/app/estilos"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { fmtCRC, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
@@ -87,7 +87,7 @@ export default function VentasPage() {
             <Dato titulo="Ventas" valor={totales.ventas} />
             <Dato titulo="Fotos" valor={totales.fotos} />
             <div className="col-span-2 sm:col-span-1">
-              <Dato titulo="Total del turno" valor={fmtCRC(totales.total)} color={textoVerde} />
+              <Dato titulo="Total del turno" valor={fmtCRC(totales.total)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">

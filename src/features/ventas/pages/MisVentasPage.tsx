@@ -3,7 +3,7 @@ import { ReceiptText } from "lucide-react"
 import { useSesionStore } from "@/features/auth/store/useSesionStore"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { Dato, Pagina, PageHeader, Vacio } from "@/shared/components/app/Panel"
-import { panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { panelClass } from "@/shared/components/app/estilos"
 import { fmtCRC, inicioDelDia } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
 import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
@@ -54,7 +54,7 @@ export default function MisVentasPage() {
         <Dato titulo="Ventas" valor={totales.ventas} />
         <Dato titulo="Fotos" valor={totales.fotos} />
         <div className="col-span-2 sm:col-span-1">
-          <Dato titulo="Cobrado por SINPE" valor={fmtCRC(totales.sinpe)} color={textoVerde} />
+          <Dato titulo="Cobrado por SINPE" valor={fmtCRC(totales.sinpe)} />
         </div>
       </div>
       <EstadoSync />

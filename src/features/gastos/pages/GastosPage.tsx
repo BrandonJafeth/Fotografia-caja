@@ -4,10 +4,11 @@ import { Clock3, Loader2, Minus, Pencil, Plus, Trash2, Wallet } from "lucide-rea
 import { sileo } from "sileo"
 import { useLugarActivo, useSesionStore } from "@/features/auth/store/useSesionStore"
 import { useEventosConElegido } from "@/features/eventos/hooks/useEventos"
+import { fmtMenos } from "@/shared/components/app/dinero"
 import { ElegirLista } from "@/shared/components/app/ElegirLista"
 import { BotonVolver } from "@/shared/components/app/BotonVolver"
 import { Dato, Etiqueta, Pagina, PageHeader, Panel, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, campoClass, panelClass, pildora, textoNaranja } from "@/shared/components/app/estilos"
+import { botonPrimario, campoClass, panelClass, pildora, textoGasto, textoNaranja } from "@/shared/components/app/estilos"
 import { ConfirmModal } from "@/shared/components/ui/confirm-modal"
 import { fmtCRC, fmtFecha, mensajeError } from "@/shared/lib/formato"
 import { cn } from "@/shared/utils"
@@ -198,7 +199,7 @@ export default function GastosPage() {
             </form>
           </Panel>
 
-          <Dato titulo="Total de gastos del evento" valor={fmtCRC(total)} color={textoNaranja} />
+          <Dato titulo="Total de gastos del evento (sin el papel)" valor={fmtMenos(total)} color={textoGasto} />
 
           {isLoading && gastos.length === 0 ? (
             <div className={cn(panelClass, "h-24 animate-pulse")} />
@@ -216,7 +217,7 @@ export default function GastosPage() {
                       </p>
                     )}
                   </div>
-                  <span className="cifra ml-auto font-bold text-foreground">{fmtCRC(g.monto)}</span>
+                  <span className={cn("cifra ml-auto font-bold", textoGasto)}>{fmtMenos(g.monto)}</span>
                   {g.estado === "subido" && (
                     <div className="flex shrink-0">
                       <button type="button" onClick={() => setAEditar(g)} aria-label={`Editar ${g.concepto}`} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">

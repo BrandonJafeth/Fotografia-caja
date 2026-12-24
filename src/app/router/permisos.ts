@@ -19,6 +19,8 @@ export type Seccion =
 interface DefSeccion {
   path: string
   titulo: string
+  /** nombre para la barra de abajo del teléfono, si el normal no cabe */
+  corto?: string
   roles: readonly Rol[]
   /**
    * Roles que la ven en el menú (por defecto, todos los que pueden entrar).
@@ -36,7 +38,7 @@ export const SECCIONES: Record<Seccion, DefSeccion> = {
   inicio: { path: "/app/inicio", titulo: "Inicio", roles: ADMIN, enMenu: ["encargado"] },
   vender: { path: "/app/vender", titulo: "Vender", roles: ["cajero", "encargado", "super_admin"], enMenu: ["cajero", "encargado"] },
   "mis-ventas": { path: "/app/mis-ventas", titulo: "Mis ventas", roles: ["cajero"] },
-  corte: { path: "/app/corte", titulo: "Corte de papel", roles: ["impresor", "encargado", "super_admin"], enMenu: ["impresor", "encargado"] },
+  corte: { path: "/app/corte", titulo: "Corte de papel", corto: "Papel", roles: ["impresor", "encargado", "super_admin"], enMenu: ["impresor", "encargado"] },
   eventos: { path: "/app/eventos", titulo: "Eventos y turnos", roles: ADMIN },
   ventas: { path: "/app/ventas", titulo: "Ventas", roles: ADMIN },
   gastos: { path: "/app/gastos", titulo: "Gastos", roles: ADMIN },
@@ -88,7 +90,6 @@ export function seccionesDe(rol: Rol | null | undefined): Seccion[] {
   return ORDEN_MENU.filter((s) => puedeEntrar(rol, s))
 }
 
-/** Lo que el rol ve en el menú lateral (puede ser menos de lo que puede abrir). */
 /** Lo que el super admin suma al menú cuando está atendiendo un lugar. */
 const AL_ATENDER: readonly Seccion[] = ["vender", "corte"]
 
@@ -102,6 +103,16 @@ export function menuDe(rol: Rol | null | undefined, atendiendoLugar = false): Se
       (SECCIONES[s].enMenu ?? SECCIONES[s].roles).includes(rol!) ||
       (rol === "super_admin" && atendiendoLugar && AL_ATENDER.includes(s)),
   )
+}
+
+/** Las 4 pantallas de la barra de abajo en el teléfono. No cambian solas: se aprende dónde está cada una. */
+const EN_BARRA: Partial<Record<Rol, readonly Seccion[]>> = {
+  super_admin: ["panel", "ventas", "gastos", "reportes"],
+  encargado: ["inicio", "vender", "corte", "gastos"],
+}
+
+export function barraDe(rol: Rol | null | undefined): readonly Seccion[] {
+  return (rol && EN_BARRA[rol]) || []
 }
 
 export function perfilVigente(

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { Banknote, CalendarX2, Minus, Plus, Smartphone, ArrowLeftRight, Loader2, Lock, RotateCcw } from "lucide-react"
+import { Banknote, CalendarX2, Minus, Plus, Smartphone, ArrowLeftRight, Loader2, Lock, ReceiptText, RotateCcw } from "lucide-react"
 import { sileo } from "sileo"
 import { useSesionStore, useLugarActivo } from "@/features/auth/store/useSesionStore"
 import { cierreDeCaja } from "@/features/caja/cajaCerrada"
@@ -12,7 +12,7 @@ import { calcularPrecio } from "@/features/precios/calcularPrecio"
 import { EstadoSync } from "@/shared/components/EstadoSync"
 import { useRecorridoPrimeraVez } from "@/shared/components/recorrido/useRecorridoPrimeraVez"
 import { BotonRecorrido, ExplicacionSuelta, Pagina, Vacio } from "@/shared/components/app/Panel"
-import { botonPrimario, botonSecundario, panelClass, textoVerde } from "@/shared/components/app/estilos"
+import { botonPrimario, botonSecundario, panelClass } from "@/shared/components/app/estilos"
 import { fmtCRC, fmtHora, mensajeError } from "@/shared/lib/formato"
 import type { MetodoPago } from "@/shared/types/database.types"
 import { Buscador } from "@/shared/components/app/Buscador"
@@ -227,7 +227,7 @@ export default function VenderPage() {
             {perfil.rol !== "cajero" && (
               <>
                 {" · "}
-                <span className={cn("cifra font-semibold", textoVerde)}>{fmtCRC(totales.total)}</span>
+                <span className="cifra font-semibold text-foreground">{fmtCRC(totales.total)}</span>
               </>
             )}
           </p>
@@ -361,6 +361,11 @@ export default function VenderPage() {
           </div>
           {sePuedeCorregir(ultima) && <BotonCorregir onClick={() => setCorrigiendo(ultima)} />}
         </div>
+      )}
+      {perfil.rol === "cajero" && (
+        <Link to="/app/mis-ventas" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-base font-semibold text-acento hover:bg-accent">
+          <ReceiptText className="size-5" /> Mis ventas y cerrar caja
+        </Link>
       )}
       <CorregirVenta venta={corrigiendo} onCerrar={() => setCorrigiendo(null)} />
 

@@ -33,9 +33,10 @@ export default defineConfig({
       },
       workbox: {
         // App shell completo en caché para abrir sin señal
-        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2,ttf}"],
         // Solo letras latinas de las fuentes; las demás no se usan
-        globIgnores: ["**/*-cyrillic*", "**/*-vietnamese*", "**/*-greek*"],
+        // y los extras de jsPDF (html a PDF) que el reporte no usa
+        globIgnores: ["**/*-cyrillic*", "**/*-vietnamese*", "**/*-greek*", "**/html2canvas*", "**/purify.es*", "**/index.es-*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

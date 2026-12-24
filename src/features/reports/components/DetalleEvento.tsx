@@ -5,6 +5,8 @@ import { useEstadoCorte } from "@/features/corte/hooks/useCorte"
 import { useTurnosDeEvento } from "@/features/eventos/hooks/useEventos"
 import type { TurnoConEvento } from "@/features/eventos/services/eventos.service"
 import { useGastos } from "@/features/gastos/hooks/useGastos"
+import { fmtMenos } from "@/shared/components/app/dinero"
+import { textoGasto } from "@/shared/components/app/estilos"
 import { Linea } from "@/shared/components/app/Linea"
 import { fmtCRC } from "@/shared/lib/formato"
 import type { FilaReporte } from "@/shared/types/database.types"
@@ -85,7 +87,7 @@ export function DetalleEvento({ fila }: { fila: FilaReporte }) {
       </Apartado>
 
       <Apartado icono={Printer} titulo="Corte de papel">
-        <Linea titulo="Costo del papel" detalle={fila.papel_sucio ? `${fila.papel_sucio} salieron mal` : undefined} valor={fmtCRC(fila.costo_papel)} />
+        <Linea titulo="Costo del papel" detalle={fila.papel_sucio ? `${fila.papel_sucio} salieron mal` : undefined} valor={fmtMenos(fila.costo_papel)} color={textoGasto} />
         {turnos.map((t) => (
           <PapelDeTurno key={t.id} turno={t} />
         ))}
@@ -93,7 +95,7 @@ export function DetalleEvento({ fila }: { fila: FilaReporte }) {
 
       <Apartado icono={Wallet} titulo="Gastos">
         {gastos.map((g) => (
-          <Linea key={g.id} titulo={g.concepto} detalle={g.estado === "subido" ? undefined : g.estado === "error" ? "con error" : "por subir"} valor={fmtCRC(g.monto)} />
+          <Linea key={g.id} titulo={g.concepto} detalle={g.estado === "subido" ? undefined : g.estado === "error" ? "con error" : "por subir"} valor={fmtMenos(g.monto)} color={textoGasto} />
         ))}
         {gastos.length === 0 && (
           <p className="py-1.5 text-sm text-muted-foreground">
@@ -102,7 +104,7 @@ export function DetalleEvento({ fila }: { fila: FilaReporte }) {
         )}
         {gastos.length > 1 && (
           <div className={cn("border-t border-border")}>
-            <Linea titulo="Total de gastos" valor={fmtCRC(fila.gastos)} />
+            <Linea titulo="Total de gastos" valor={fmtMenos(fila.gastos)} color={textoGasto} />
           </div>
         )}
         <Ir a={`/app/gastos?evento=${fila.evento_id}&de=reporte`} titulo="Anotar o cambiar gastos" />
