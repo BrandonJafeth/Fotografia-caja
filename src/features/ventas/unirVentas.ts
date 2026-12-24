@@ -4,7 +4,10 @@ import type { MetodoPago, Venta } from "@/shared/types/database.types"
 export type VentaServidor = Pick<
   Venta,
   "id" | "turno_id" | "lugar_id" | "cantidad" | "total" | "metodo" | "vendida_en" | "anulada" | "motivo_anulacion" | "cajero_id"
->
+> & {
+  /** falta en lo guardado en el teléfono antes de traer este dato */
+  anulada_por?: string | null
+}
 
 /** subida = está en el servidor; pendiente/error = solo en este teléfono */
 export type EstadoVenta = "subida" | "pendiente" | "error"
@@ -23,6 +26,8 @@ export interface VentaVista {
   error?: string
   /** quién la vendió */
   cajero_id: string | null
+  /** quién la anuló o corrigió */
+  anulada_por?: string | null
   /** true si tiene una corrección esperando subir (no se puede volver a corregir aún) */
   corrigiendo?: boolean
 }

@@ -325,6 +325,22 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      /** SQL 008: la escribe solo la base; la lee solo el super admin */
+      bitacora: {
+        Row: {
+          id: number
+          creado_en: string
+          quien: string | null
+          lugar_id: string | null
+          evento_id: string | null
+          turno_id: string | null
+          accion: string
+          detalle: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       gastos: {
         Row: {
           id: string
@@ -519,6 +535,7 @@ export type Turno = Tables<"turnos">
 export type Venta = Tables<"ventas">
 export type Gasto = Tables<"gastos">
 export type CierreCaja = Tables<"cierres_caja">
+export type Bitacora = Tables<"bitacora">
 export type Rol = Enums<"rol_usuario">
 export type MetodoPago = Enums<"metodo_pago">
 export type ModoExtra = Enums<"modo_extra">

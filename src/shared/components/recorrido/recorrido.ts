@@ -61,7 +61,7 @@ const PASOS: Record<string, Paso[]> = {
   "/app/panel": [
     { en: "total-hoy", titulo: "Lo vendido hoy", texto: "Efectivo, SINPE y el total. Se actualiza solo cada minuto.", lado: "bottom" },
     { en: "este-mes", titulo: "Cómo va el mes", texto: "Lo vendido, menos lo que se gastó, es la ganancia. Verde es ganancia; naranja, gasto. Tocalo para ver el reporte completo.", lado: "bottom" },
-    { en: "revisar", titulo: "Para revisar", texto: "Si algo se quedó abierto o falta un encargado, aparece acá.", lado: "bottom" },
+    { en: "revisar", titulo: "Para revisar", texto: "Si faltó plata en una caja, algo se quedó abierto o falta un encargado, aparece acá.", lado: "bottom" },
     { en: "tareas", titulo: "¿Qué querés hacer?", texto: "Cada línea te lleva directo a esa tarea. No hace falta buscar en el menú.", lado: "top" },
     { en: "lugares", titulo: "Tus lugares", texto: "Los que tienen evento abierto. Tocá uno para ver y trabajar solo con ese.", lado: "top" },
     LUGAR,
@@ -89,6 +89,7 @@ const PASOS: Record<string, Paso[]> = {
     EXPLICACION,
     TURNO,
     { en: "totales", titulo: "Totales del turno", texto: "Ventas, fotos y plata del turno elegido. Las anuladas no cuentan.", lado: "bottom" },
+    { en: "revisar-turno", titulo: "Para revisar", texto: "Cosas que conviene preguntar: ventas que el cajero cambió, hojas que faltan o muchas hojas malas.", lado: "top" },
     { en: "cerrar-caja", titulo: "Cerrar la caja", texto: "Si vos tenés la plata, contá todo el efectivo del turno y cerrala aquí. Se hace una vez por turno.", lado: "top" },
     { en: "cierres-caja", titulo: "Cierre de caja", texto: "Quién cerró, cuánto efectivo entregó y si cuadró. Si falta vender o contó mal: “Volver a abrir la caja”.", lado: "top" },
     { en: "quien-vendio", titulo: "Quién vendió", texto: "Cuánto vendió cada persona en este turno.", lado: "top" },

@@ -22,6 +22,8 @@ import { VerMas } from "@/shared/components/app/VerMas"
 import { useDeAPoco } from "@/shared/hooks/useDeAPoco"
 import { porSubirPorTurno } from "@/features/caja/cajaCerrada"
 import { useNombres } from "@/features/accesos/hooks/useAccesos"
+import { HistorialCambios } from "../components/HistorialCambios"
+import { ParaRevisar } from "../components/ParaRevisar"
 import { VendidoPorPersona } from "../components/VendidoPorPersona"
 import { CierresTurno } from "@/features/caja/components/CierresTurno"
 
@@ -46,6 +48,8 @@ export default function VentasPage() {
   }, [elegido, turnos, cargandoTurnos])
 
   const { ventas, totales, isLoading } = useVentasTurno(turnoId)
+  const turno = turnos.find((t) => t.id === turnoId)
+  const pagosSinpe = ventas.filter((v) => !v.anulada && v.metodo === "sinpe" && v.estado !== "error").length
   const lista = useDeAPoco(ventas, turnoId)
   const nombre = useNombres(ventas.map((v) => v.cajero_id))
   const [anulando, setAnulando] = useState<VentaVista | null>(null)
@@ -94,7 +98,13 @@ export default function VentasPage() {
             <Dato titulo="Efectivo" valor={fmtCRC(totales.efectivo)} pequeño />
             <Dato titulo="SINPE" valor={fmtCRC(totales.sinpe)} pequeño />
           </div>
+          {pagosSinpe > 0 && (
+            <p className="-mt-1 text-sm text-muted-foreground">
+              Compará con el banco: {pagosSinpe === 1 ? "tiene que haber llegado 1 SINPE" : `tienen que haber llegado ${pagosSinpe} SINPE`} por {fmtCRC(totales.sinpe)}.
+            </p>
+          )}
           <EstadoSync />
+          {turno && !isLoading && <ParaRevisar turno={turno} turnos={turnos} ventas={ventas} fotos={totales.fotos} nombre={nombre} />}
           {turnoId && <CierresTurno turnoId={turnoId} hayVentas={totales.ventas > 0} porSubir={porSubirPorTurno(ventas).get(turnoId) ?? 0} />}
           <VendidoPorPersona ventas={ventas} nombre={nombre} />
 
@@ -133,6 +143,7 @@ export default function VentasPage() {
             </ul>
           )}
           <VerMas quedan={lista.quedan} onClick={lista.verMas} />
+          {esSuper && turno && <HistorialCambios turnoId={turno.id} eventoId={turno.evento_id} />}
         </>
       )}
 

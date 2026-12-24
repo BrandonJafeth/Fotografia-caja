@@ -33,7 +33,7 @@ import { fmtCRC, inicioDelDia } from "@/shared/lib/formato"
 import { Buscador } from "@/shared/components/app/Buscador"
 import { cn } from "@/shared/utils"
 import { coincide, MUCHAS } from "@/shared/lib/buscar"
-import { useVentasDesde } from "../hooks/usePanel"
+import { useAvisosPlata, useVentasDesde } from "../hooks/usePanel"
 import { resumirPorLugar } from "../services/resumen"
 
 const HORAS_TURNO_OLVIDADO = 16
@@ -110,6 +110,9 @@ export default function PanelGlobalPage() {
   const { data: filasMes } = useReporte(mes.desde, mes.hasta, lugarId)
   const delMes = useMemo(() => filasMes && resumir(filasMes), [filasMes])
 
+  const { data: avisosTodos = [] } = useAvisosPlata()
+  const avisos = lugarId ? avisosTodos.filter((a) => a.lugar_id === lugarId) : avisosTodos
+
   const encargados = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const p of perfiles) {
@@ -183,12 +186,38 @@ export default function PanelGlobalPage() {
         </Link>
       )}
 
-      {(olvidados.length > 0 || sinEncargado.length > 0) && (
+      {(avisos.length > 0 || olvidados.length > 0 || sinEncargado.length > 0) && (
         <section aria-label="Para revisar" data-tour="revisar" className="rounded-2xl border border-aviso/40 bg-aviso/10 px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-aviso">
             <AlertTriangle className="size-4" /> Para revisar
           </h2>
           <ul className="mt-2 space-y-2.5 text-[0.95rem] leading-relaxed text-foreground/85">
+            {avisos.slice(0, MAX_AVISOS).map((a) => (
+              <li key={a.turno_id}>
+                {a.falta > 0 && (
+                  <>
+                    <b className="font-semibold text-foreground">Faltaron {fmtCRC(a.falta)}</b> al cerrar la caja de {a.turno}.{" "}
+                  </>
+                )}
+                {a.cambios > 0 && (
+                  <>
+                    {a.falta > 0 ? "Además, un cajero" : "Un cajero"} cambió <b className="font-semibold text-foreground">{a.cambios} ventas suyas</b>
+                    {a.falta > 0 ? "" : ` en ${a.turno}`}.{" "}
+                  </>
+                )}
+                <Link to={`/app/ventas?turno=${a.turno_id}&de=resumen`} className="font-semibold text-acento underline underline-offset-4">
+                  Ver ese turno
+                </Link>
+              </li>
+            ))}
+            {avisos.length > MAX_AVISOS && (
+              <li>
+                Y {avisos.length - MAX_AVISOS === 1 ? "1 turno más" : `${avisos.length - MAX_AVISOS} turnos más`} con algo raro en la plata esta semana.{" "}
+                <Link to="/app/ventas?de=resumen" className="font-semibold text-acento underline underline-offset-4">
+                  Ver las ventas
+                </Link>
+              </li>
+            )}
             {olvidados.slice(0, MAX_AVISOS).map((t) => (
               <li key={t.id}>
                 El turno{" "}

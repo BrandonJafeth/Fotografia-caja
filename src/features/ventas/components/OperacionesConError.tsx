@@ -23,10 +23,15 @@ function describir(op: Operacion) {
   }
 }
 
-/** Operaciones que el servidor rechazó. No se pierden: se pueden reintentar o descartar. */
+/**
+ * Operaciones que el servidor rechazó. No se pierden: se pueden reintentar.
+ * Descartar borra el único rastro de una venta ya cobrada: solo encargado o super admin.
+ * Reintentar la de otra persona la deja a nombre de quien la manda: también solo ellos.
+ */
 export function OperacionesConError() {
   const errores = useOutboxStore((s) => s.errores)
   const usuarioId = useSesionStore((s) => s.perfil?.id)
+  const administra = useSesionStore((s) => s.perfil?.rol === "super_admin" || s.perfil?.rol === "encargado")
   const [descartar, setDescartar] = useState<Operacion | null>(null)
 
   if (errores.length === 0) return null
@@ -43,8 +48,10 @@ export function OperacionesConError() {
       <p className="flex items-center gap-2 font-bold text-destructive">
         <AlertTriangle className="size-5" /> {errores.length} {errores.length === 1 ? "operación" : "operaciones"} con error en este teléfono
       </p>
-      <p className="mt-1 text-xs text-destructive/85">
-        El servidor no las aceptó. Revisá el motivo; “Reintentar” las vuelve a mandar a tu nombre.
+      <p className="mt-1 text-sm text-foreground">
+        {administra
+          ? "El servidor no las aceptó. Revisá el motivo; “Reintentar” las vuelve a mandar a tu nombre."
+          : "No se han anotado y no están en la cuenta. Avisale al encargado antes de cerrar la caja."}
       </p>
       <ul className="mt-3 space-y-2">
         {errores.map((op) => (
@@ -53,12 +60,12 @@ export function OperacionesConError() {
             <p className="text-xs text-muted-foreground">{fmtFechaHora(op.creada_en)}</p>
             <p className="mt-1 text-xs text-destructive">{op.error}</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-semibold text-acento">
+              {(administra || op.usuario_id === usuarioId) && <button type="button" onClick={() => reintentar(op)} className="flex items-center gap-1 min-h-11 rounded-lg bg-primary/15 px-3 py-1.5 text-sm font-semibold text-acento">
                 <RotateCcw className="size-3.5" /> Reintentar
-              </button>
-              <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-destructive">
+              </button>}
+              {administra && <button type="button" onClick={() => setDescartar(op)} className="flex items-center gap-1 min-h-11 rounded-lg px-3 py-1.5 text-sm font-semibold text-destructive">
                 <Trash2 className="size-3.5" /> Descartar
-              </button>
+              </button>}
             </div>
           </li>
         ))}
@@ -71,7 +78,7 @@ export function OperacionesConError() {
           setDescartar(null)
         }}
         title="¿Descartar esta operación?"
-        description="Se borra de este teléfono y no se va a subir. Anotala antes si hace falta."
+        description="Se borra de este teléfono y no se va a subir. Si es una venta que sí se cobró, no la descartés: esa plata quedaría sin anotar."
         confirmText="Descartar"
         variant="destructive"
       />

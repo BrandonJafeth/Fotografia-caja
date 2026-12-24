@@ -59,6 +59,9 @@ supabase/
   Una sola caja por turno (`supabase/migrations/007_caja_cerrada.sql`, la corre el dueño a mano): la cierra quien tiene la plata (cajero, encargado o super admin,
   estos dos en Ventas) y suma las ventas de todos. Cerrada, nadie vende ni corrige como cajero (`cierreDeCaja` en `features/caja/cajaCerrada.ts`) hasta "Volver a abrir la caja".
   Lo vendido antes del cierre que sube tarde sí entra y lo esperado se recalcula. `turno_completo = false` son cierres viejos, de una sola persona.
+- Señales de plata (`features/ventas/senales.ts`, `juntarAvisos` del Resumen): cambios que el cajero hizo a sus propias ventas, hojas que faltan,
+  muchas malas o menos papel del que dejó el turno anterior. Solo encargado/super admin: el cajero y el impresor nunca las ven. "Descartar" una operación con error, tampoco.
+  Bitácora solo-agregar (cajas reabiertas, gastos y papel cambiados) y lo anulado queda anulado: `supabase/migrations/008_bitacora_y_huecos.sql` (la corre el dueño a mano; sin ella no se muestra).
 - Quién vendió: `useNombres` (nombre por id) y `porVendedor`. Super admin de encargado: `lugares.atendido_por` (007), botón "Lo atiendo yo" en Encargados.
 - Corte de papel a ciegas del impresor: no ve fotos vendidas, papel esperado ni diferencia (UI por `useRolMenu`, y `estado_corte` le devuelve NULL).
   Requiere `supabase/migrations/004_corte_ciego_impresor.sql` (la corre el dueño a mano).

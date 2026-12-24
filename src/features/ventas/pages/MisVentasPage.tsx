@@ -10,6 +10,7 @@ import { useTurnosAbiertos } from "@/features/eventos/hooks/useEventos"
 import { useMisVentas } from "../hooks/useVentas"
 import { VentaFila } from "../components/VentaFila"
 import { BotonCorregir } from "../components/BotonCorregir"
+import { OperacionesConError } from "../components/OperacionesConError"
 import { CorregirVenta } from "../components/CorregirVenta"
 import { sePuedeCorregir, type VentaVista } from "../unirVentas"
 import { VerMas } from "@/shared/components/app/VerMas"
@@ -49,6 +50,7 @@ export default function MisVentasPage() {
         titulo="Mis ventas"
         ayuda="Tus ventas de hoy. Si te equivocaste, tocá Corregir. Al terminar el turno, quien tiene la plata cuenta el efectivo y cierra la caja: la app dice si cuadra. Después de cerrarla ya no se vende en ese turno."
       />
+      <OperacionesConError />
       {/* Cierre a ciegas: el cajero no ve cuánto efectivo debería tener; lo cuenta al final */}
       <div data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <Dato titulo="Ventas" valor={totales.ventas} />

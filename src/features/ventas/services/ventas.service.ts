@@ -2,12 +2,12 @@ import { supabase } from "@/shared/lib/supabase"
 import { traerTodo } from "@/shared/lib/traerTodo"
 import { outbox, nuevoId } from "@/shared/offline/outboxApp"
 import { sincronizarAhora } from "@/shared/offline/sync"
-import type { MetodoPago } from "@/shared/types/database.types"
+import type { Bitacora, MetodoPago } from "@/shared/types/database.types"
 import type { VentaServidor, VentaVista } from "../unirVentas"
 
 export type { VentaServidor } from "../unirVentas"
 
-const CAMPOS = "id, turno_id, lugar_id, cantidad, total, metodo, vendida_en, anulada, motivo_anulacion, cajero_id"
+const CAMPOS = "id, turno_id, lugar_id, cantidad, total, metodo, vendida_en, anulada, motivo_anulacion, cajero_id, anulada_por"
 
 export async function listarVentasTurno(turnoId: string): Promise<VentaServidor[]> {
   return traerTodo((desde, hasta) =>
@@ -32,6 +32,18 @@ export async function listarMisVentasDesde(cajeroId: string, desdeISO: string): 
       .order("id")
       .range(desde, hasta),
   )
+}
+
+/** Cambios de caja, papel y gastos de un turno (solo super admin; tabla del SQL 008). */
+export async function listarBitacora(turnoId: string, eventoId: string): Promise<Bitacora[]> {
+  const { data, error } = await supabase
+    .from("bitacora")
+    .select("*")
+    .or(`turno_id.eq.${turnoId},and(turno_id.is.null,evento_id.eq.${eventoId})`)
+    .order("creado_en", { ascending: false })
+    .limit(50)
+  if (error) throw error
+  return data
 }
 
 export async function anularVenta(id: string, motivo: string) {
